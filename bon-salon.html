@@ -433,12 +433,6 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     border-radius:12px;padding:10px 14px;margin-bottom:16px;font-size:12.5px;
   }
   .event-bar .lbl{color:var(--text-soft);white-space:nowrap}
-  .event-row{display:flex;gap:8px;margin-bottom:16px;align-items:stretch}
-  .ev-f{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;min-width:0}
-  .ev-f label{display:block;font-size:12.5px;color:var(--text-soft);margin-bottom:4px}
-  .ev-f input{width:100%;border:1.5px solid var(--gold-light);border-radius:10px;background:#fff;font-size:16px;font-family:inherit;color:var(--dark);padding:8px 10px;min-height:42px;outline:none}
-  .ev-f input:focus{border-color:var(--gold)}
-  .ev-date{flex:0 0 158px}.ev-lieu{flex:1}
   .event-bar input{border:none;background:transparent;font-size:13px;font-family:inherit;flex:1;outline:none;color:var(--dark);font-weight:500}
 
   .card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 20px;box-shadow:0 10px 30px -18px rgba(61,43,46,.35);margin-bottom:14px;}
@@ -588,9 +582,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <div class="divider"></div>
   </div>
 
-  <div class="event-row">
-    <div class="ev-f ev-date"><label for="f-date">📅 Date</label><input type="date" id="f-date" onchange="calcTotals()"></div>
-    <div class="ev-f ev-lieu"><label for="eventName">📍 Lieu</label><input type="text" id="eventName" placeholder="Ex : Marché de Noël, salon…" maxlength="100" autocomplete="off" oninput="saveEvent()"></div>
+  <div class="event-bar">
+    <span class="lbl">📍 Lieu (marché, salon, atelier chez une cliente…) :</span>
+    <input type="text" id="eventName" placeholder="Ex : Marché de Noël Simandres" oninput="saveEvent()">
+  </div>
+  <div class="event-bar">
+    <label class="lbl" for="f-date">📅 Date de la commande :</label>
+    <input type="date" id="f-date" onchange="calcTotals()">
   </div>
 
   <div id="formCard">
@@ -602,10 +600,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <label class="civ-opt"><input type="radio" name="civ" value="Mme" checked> Mme</label>
       </div>
       <div class="row2">
-        <div class="field"><label>Nom <small style="font-weight:400">(facultatif)</small></label><input type="text" id="f-nom" autocomplete="off"></div>
-        <div class="field"><label>Prénom <small style="font-weight:400">(facultatif)</small></label><input type="text" id="f-prenom" autocomplete="off"></div>
+        <div class="field"><label>Prénom<span class="req">*</span></label><input type="text" id="f-prenom"></div>
+        <div class="field"><label>Nom<span class="req">*</span></label><input type="text" id="f-nom"></div>
       </div>
-      <div id="sugNom" role="listbox" aria-label="Clientes déjà connues" style="display:none;margin:0 0 10px;border:1.5px solid rgba(201,169,110,.7);border-radius:12px;background:#fff;overflow:hidden"></div>
       <div class="field"><label>Société (le cas échéant)</label><input type="text" id="f-societe"></div>
       <div class="field"><label>Adresse</label><input type="text" id="f-adresse" placeholder="N°, rue"></div>
       <div class="field"><label>Complément</label><input type="text" id="f-complement" placeholder="Bât, appt, étage…"></div>
@@ -615,7 +612,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
       <div class="row2">
         <div class="field"><label>Téléphone</label><input type="tel" id="f-tel" placeholder="06 12 34 56 78" onchange="chercherCliente()"></div>
-        <div class="field"><label>Date de naissance</label><input type="date" id="f-naissance"></div>
+        <div class="field"><label>Date de naissance</label><input type="text" id="f-naissance" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" maxlength="10" oninput="saisieNaissance(event)" onblur="majNaissance()"></div>
       </div>
       <div class="field"><label>E-mail <span style="font-size:11px;color:var(--text-soft)">(e-mail ou téléphone : au moins un)</span></label><input type="email" id="f-email" placeholder="vous@exemple.fr" onchange="chercherCliente()"></div>
       <div class="field">
@@ -630,7 +627,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
     <div class="card">
       <p class="section-label">Fidélité (1 € dépensé, hors port = 1 point)</p>
-            <div class="pts-box" id="ptsBox">Saisissez l'e-mail ou le téléphone : les points de la cliente s'affichent ici.</div>
+      <div class="pts-box" id="ptsBox">Saisissez l'e-mail ou le téléphone : les points de la cliente s'affichent ici.</div>
       <div id="bonChips"></div>
       <div style="display:none"><select id="f-fidelite" onchange="onFideliteChange()"><option value="Points" data-pct="0">Points</option></select><div id="fidelitePct"></div></div>
     </div>
@@ -944,12 +941,19 @@ document.addEventListener('DOMContentLoaded', ()=>{
 function markInvalid(id, invalid){ document.getElementById(id).classList.toggle('invalid', invalid); }
 
 function validate(){
-  /* Rien n'est obligatoire : une vente sans nom ni contact est acceptée. On vérifie seulement qu'une adresse e-mail saisie est valide. */
+  const prenom = document.getElementById('f-prenom').value.trim();
+  const nom = document.getElementById('f-nom').value.trim();
+  const tel = document.getElementById('f-tel').value.trim();
   const mail = document.getElementById('f-email').value.trim();
-  const mailOk = !mail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail);
-  markInvalid('f-prenom', false); markInvalid('f-nom', false); markInvalid('f-tel', false);
-  markInvalid('f-email', !mailOk);
-  return mailOk;
+  const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail);
+  let ok = true;
+  markInvalid('f-prenom', !prenom); if(!prenom) ok=false;
+  markInvalid('f-nom', !nom); if(!nom) ok=false;
+  const contactOk = mailOk || tel.replace(/\D/g,'').length >= 6;
+  markInvalid('f-tel', !contactOk && !mail); markInvalid('f-email', !contactOk);
+  if(!contactOk) ok = false;
+  if(mail && !mailOk){ markInvalid('f-email', true); ok = false; }
+  return ok;
 }
 
 function getLines(){
@@ -968,7 +972,7 @@ function getLines(){
 }
 
 async function submitForm(){
-  if(!validate()){ showToast("Vérifiez l'adresse e-mail (ou laissez la case vide)."); return; }
+  if(!validate()){ const m=[]; if(!document.getElementById('f-prenom').value.trim()) m.push('le prénom'); if(!document.getElementById('f-nom').value.trim()) m.push('le nom'); if(document.querySelector('.invalid#f-tel, .invalid#f-email, #f-tel.invalid, #f-email.invalid')) m.push('un téléphone ou un e-mail valide'); showToast(m.length ? ('Il manque : ' + m.join(', ') + '.') : 'Merci de remplir les champs obligatoires *'); return; }
   const lines = getLines();
   if(lines.length === 0){ showToast('Ajoutez au moins un produit à la commande'); return; }
 
@@ -997,7 +1001,7 @@ async function submitForm(){
     tel: document.getElementById('f-tel').value.trim(),
     email: document.getElementById('f-email').value.trim(),
     envoiPref: document.querySelector('input[name=envoi]:checked')?.value || '',
-    naissance: document.getElementById('f-naissance').value,
+    naissance: lireNaissance(document.getElementById('f-naissance').value),
     fidelite: document.getElementById('f-fidelite').value,
     lines,
     total: totals.total, promoDiscount: totals.promoDiscount, remise: totals.remise, port: totals.port, montantTotal: totals.finalTotal,
@@ -1029,7 +1033,7 @@ async function submitForm(){
 function buildRecap(o, canal){
   /* Même texte pour le SMS et le mail : court, aéré, sans signature (la signature/carte est ajoutée par la messagerie). */
   const ou = (o.event && o.event.trim()) ? ('à l\'occasion du « ' + o.event.trim() + ' »') : 'lors du marché';
-  let t = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\n`;
+  let t = `Bonjour ${o.prenom},\n\n`;
   t += `Merci pour votre commande ${ou} le ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\n`;
   t += `Vous trouverez en pièce jointe votre facture.\n\n`;
   if(o.sync === true && o.lienCompte){
@@ -1249,7 +1253,7 @@ function downloadPDF(entry){
   if(!entry){ showToast('Aucune commande sélectionnée'); return; }
   if(!(window.jspdf && window.jspdf.jsPDF)){ showToast('Le générateur de PDF ne s\'est pas chargé — vérifiez la connexion internet'); return; }
   const doc = generateOrderPDF(entry);
-  doc.save(`Facture_${((entry.prenom||'')+'_'+(entry.nom||'')).replace(/^_+|_+$/g,'') || 'vente'}_${entry.dateCommande}.pdf`);
+  doc.save(`Facture_${entry.prenom}_${entry.nom}_${entry.dateCommande}.pdf`);
   showToast('PDF téléchargé ✓ Joignez-le à votre SMS ou mail');
 }
 
@@ -1428,7 +1432,7 @@ async function downloadJPEG(entry){
   const dataUrl = await generateOrderImageDataURL(entry);
   const a = document.createElement('a');
   a.href = dataUrl;
-  a.download = `Facture_${((entry.prenom||'')+'_'+(entry.nom||'')).replace(/^_+|_+$/g,'') || 'vente'}_${entry.dateCommande}.jpg`;
+  a.download = `Facture_${entry.prenom}_${entry.nom}_${entry.dateCommande}.jpg`;
   document.body.appendChild(a); a.click(); document.body.removeChild(a);
   showToast('Image téléchargée ✓ Joignez-la à votre SMS ou mail');
 }
@@ -1474,7 +1478,7 @@ function showConfirmation(entry){
   document.getElementById('formCard').style.display = 'none';
   document.getElementById('confirmCard').style.display = 'block';
 
-  let html = `<div class="rline"><b>${nomAff(entry)}</b><span>${formatDateFR(entry.dateCommande)}</span></div><hr>`;
+  let html = `<div class="rline"><b>${entry.prenom} ${entry.nom}</b><span>${formatDateFR(entry.dateCommande)}</span></div><hr>`;
   entry.lines.forEach(l=>{ html += `<div class="rline"><span>${l.prod} ×${l.qte}</span><span>${eur(l.total)}</span></div>`; });
   html += `<hr>`;
   html += `<div class="rline"><span>Sous-total</span><span>${eur(entry.total)}</span></div>`;
@@ -1557,7 +1561,36 @@ function resetForm(){
 }
 
 function setToday(){ document.getElementById('f-date').value = new Date().toISOString().slice(0,10); }
-function nomAff(o){ return ((o.prenom||'') + ' ' + (o.nom||'')).trim() || 'Client(e) de passage'; }
+function lireNaissance(t){
+  t=String(t||'').trim(); if(!t) return '';
+  let m=t.match(/^(\d{1,2})\s*[\/.\-\s]\s*(\d{1,2})\s*[\/.\-\s]\s*(\d{2}|\d{4})$/);
+  if(!m){ const c=t.match(/^(\d{2})(\d{2})(\d{4}|\d{2})$/); if(c) m=c; }
+  if(!m) return '';
+  let d=+m[1], mo=+m[2], y=+m[3];
+  if(m[3].length===2){ const an=new Date().getFullYear()%100; y = y>an ? 1900+y : 2000+y; }
+  const dt=new Date(y,mo-1,d);
+  if(dt.getFullYear()!==y||dt.getMonth()!==mo-1||dt.getDate()!==d||y<1900||dt>new Date()) return '';
+  return y+'-'+String(mo).padStart(2,'0')+'-'+String(d).padStart(2,'0');
+}
+function formeNaissance(t,efface){
+  const ch=String(t||'').replace(/\D/g,'').slice(0,8);
+  let r=ch.slice(0,2);
+  if(ch.length>2) r+='/'+ch.slice(2,4); else if(ch.length===2&&!efface) r+='/';
+  if(ch.length>4) r+='/'+ch.slice(4); else if(ch.length===4&&!efface) r+='/';
+  return r;
+}
+function saisieNaissance(ev){
+  const el=ev.target, efface=!!(ev.inputType&&ev.inputType.indexOf('delete')===0);
+  el.value=formeNaissance(el.value,efface);
+  el.classList.remove('invalid');
+}
+function majNaissance(){
+  const el=document.getElementById('f-naissance'); if(!el) return;
+  const iso=lireNaissance(el.value);
+  if(iso){ el.value=formatDateFR(iso); el.classList.remove('invalid'); }
+  else if(el.value.trim()){ el.classList.add('invalid'); }
+  else el.classList.remove('invalid');
+}
 function formatDateFR(iso){ if(!iso) return ''; const [y,m,d]=iso.split('-'); return `${d}/${m}/${y}`; }
 
 /* ---- Admin ---- */
@@ -1645,7 +1678,7 @@ function renderList(){
     <div class="order-row">
       <button class="del" onclick="deleteOrder('${o.id}')">Suppr.</button>
       <div class="oamount">${eur(o.montantTotal)}</div>
-      <div class="oname">${nomAff(o)}</div>
+      <div class="oname">${o.prenom} ${o.nom}</div>
       <div class="ometa">
         📞 ${o.tel}${o.email ? ' · ✉️ ' + o.email : ''}<br>
         ${o.lines.map(l=>`${l.prod} ×${l.qte}`).join(', ')}<br>
@@ -1672,7 +1705,7 @@ function exportCSV(){
   if(filtered.length === 0){ showToast('Aucune commande à exporter'); return; }
   const headers = ['Nom Client','Sté / Lieu de rencontre','Sexe','Date de naissance','Adresse','Complément','CP','VILLE','Téléphone','Mail','Carte de Fidélité','Date de commande','Produits commandés','Total commande','Remise promo (3/6)','Remise fidélité','Frais de port','Montant total','Règlement','Envoi souhaité','Notes'];
   const rows = filtered.slice().sort((a,b)=> new Date(a.dateCommande)-new Date(b.dateCommande)).map(o => [
-    (`${(o.nom||'').toUpperCase()} ${o.prenom||''}`.trim() || 'Client(e) de passage'),
+    `${o.nom.toUpperCase()} ${o.prenom}`,
     o.event || o.societe,
     o.civ === 'M' ? 'M' : 'F',
     o.naissance ? formatDateFR(o.naissance) : '',
@@ -1708,7 +1741,7 @@ async function chercherClienteVrai(){
   const c = r.j;
   if(!c.trouve){ box.innerHTML = 'Nouvelle cliente : elle aura ses points dès ce bon.'; return; }
   const fill = (id, v)=>{ const el = document.getElementById(id); if(el && !el.value.trim() && v) el.value = v; };
-  fill('f-prenom', c.prenom); fill('f-nom', c.nom); fill('f-adresse', c.adresse); fill('f-cp', c.cp); fill('f-ville', c.ville); fill('f-naissance', c.naissance); fill('f-email', c.mail); fill('f-tel', c.tel);
+  fill('f-prenom', c.prenom); fill('f-nom', c.nom); fill('f-adresse', c.adresse); fill('f-cp', c.cp); fill('f-ville', c.ville); fill('f-naissance', c.naissance ? formatDateFR(c.naissance) : ''); fill('f-email', c.mail); fill('f-tel', c.tel);
   const dig = (t)=>String(t||'').replace(/\D/g,'');
   let alerte = '';
   if(mailOk && c.mail && c.mail.toLowerCase() !== mail.toLowerCase()) alerte += `<br>⚠️ Vérifiez avec elle : l'e-mail enregistré est <b>${c.mail}</b>.`;
@@ -1728,44 +1761,6 @@ async function chercherClienteVrai(){
     chips.appendChild(el);
   });
 }
-
-
-/* ---- retrouver une cliente en tapant son nom ---- */
-let sugTimer = null, sugN = 0, lastNomChamp = 'f-nom';
-function chercherParNom(){ clearTimeout(sugTimer); sugTimer = setTimeout(chercherParNomVrai, 350); }
-async function chercherParNomVrai(){
-  const box = document.getElementById('sugNom');
-  const q = (lastNomChamp && document.getElementById(lastNomChamp).value.trim()) || document.getElementById('f-nom').value.trim() || document.getElementById('f-prenom').value.trim();
-  if(q.length < 2 || !getCode()){ box.style.display = 'none'; return; }
-  const n = ++sugN;
-  const r = await relais('/salon/clients-nom', { q });
-  if(n !== sugN) return;
-  const L = (r.ok && r.j && r.j.clients) || [];
-  const pr = document.getElementById('f-prenom').value.trim().toLowerCase(), nm = document.getElementById('f-nom').value.trim().toLowerCase();
-  const F = L.filter(c => { const tout = (c.prenom + ' ' + c.nom).toLowerCase(); return (!pr || tout.includes(pr)) && (!nm || tout.includes(nm)); });
-  box.innerHTML = '';
-  if(!F.length){ box.style.display = 'none'; return; }
-  const t = document.createElement('div'); t.textContent = 'Clientes déjà connues : touchez pour la choisir'; t.style.cssText = 'padding:6px 12px;font-size:12px;color:#7a6a5c;background:#faf5ee'; box.appendChild(t);
-  F.forEach(c => {
-    const b = document.createElement('button'); b.type = 'button'; b.setAttribute('role','option');
-    b.style.cssText = 'display:block;width:100%;text-align:left;padding:10px 12px;border:0;border-top:1px solid #eee;background:#fff;font-size:15px;cursor:pointer';
-    b.textContent = (c.nom + ' ' + c.prenom).trim() + (c.ville ? ' · ' + c.ville : '') + (c.tel ? ' · ' + c.tel : '');
-    b.onclick = () => {
-      const set = (id, v) => { const el = document.getElementById(id); if(el) el.value = v || ''; };
-      let pn = c.prenom || '', fm = c.nom || '';
-      const MJ = x => x.length > 1 && x === x.toUpperCase() && /[A-ZÀ-Ý]/.test(x);
-      if(MJ(pn) && fm && !MJ(fm)){ const t = pn; pn = fm; fm = t; }
-      set('f-prenom', pn); set('f-nom', fm); set('f-email', c.mail); set('f-tel', c.tel); set('f-adresse', c.adresse); set('f-cp', c.cp); set('f-ville', c.ville); set('f-naissance', c.naissance);
-      box.style.display = 'none';
-      showToast('Cliente retrouvée : vérifiez ses coordonnées avec elle ✓');
-      chercherClienteVrai();
-    };
-    box.appendChild(b);
-  });
-  box.style.display = 'block';
-}
-document.getElementById('f-nom').addEventListener('input', ()=>{ lastNomChamp = 'f-nom'; chercherParNom(); });
-document.getElementById('f-prenom').addEventListener('input', ()=>{ lastNomChamp = 'f-prenom'; chercherParNom(); });
 
 /* ---- envoi vers Notion (avec reprise s'il n'y a pas de réseau) ---- */
 let syncEnCours = false;
