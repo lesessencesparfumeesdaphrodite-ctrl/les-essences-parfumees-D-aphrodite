@@ -3714,7 +3714,7 @@ window.exhcPreselect = function(e){
           window.afficherInscription(); dire("Ce lien n'est plus valable : créez votre compte ci-dessous.");
         });
       }, 350);
-    } else if (PARRAIN) { try { history.replaceState(null, "", location.pathname); } catch (e) {} lsSet("aph_parrain", PARRAIN); if (!getTok()) setTimeout(function () { showPage("compte"); setTimeout(function () { window.afficherInscription(); }, 80); }, 350); } else if (REINIT) { try { history.replaceState(null, "", location.pathname); } catch (e) {} setTimeout(function () { showPage("compte"); setTimeout(function () { window.afficherReinit(REINIT); }, 80); }, 350); }
+    } else if (PARRAIN) { try { history.replaceState(null, "", location.pathname); } catch (e) {} if (!getTok()) { lsSet("aph_parrain", PARRAIN); setTimeout(function () { showPage("compte"); setTimeout(function () { window.afficherInscription(); }, 80); }, 350); } else { setTimeout(function () { showPage("compte"); toast("ℹ️", "Vous êtes déjà connecté(e). Pour créer un nouveau compte avec cette invitation, déconnectez-vous d'abord."); }, 350); } } else if (REINIT) { try { history.replaceState(null, "", location.pathname); } catch (e) {} setTimeout(function () { showPage("compte"); setTimeout(function () { window.afficherReinit(REINIT); }, 80); }, 350); }
     else setTimeout(function () { ouvrirAncre(HASH0); }, 400);
     if (getTok()) rafraichirProfil(function (ok) { if (ok) { restaurerPanier(getProf()); essayerEnvoisEnAttente(); } });
   });
