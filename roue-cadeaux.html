@@ -29,6 +29,9 @@
   .champ label{display:block;font-weight:bold;margin:0 0 4px}
   .champ input[type=text],.champ input[type=email],.champ input[type=password]{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:48px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
   .aide{margin:4px 0 0;font-size:.9rem;color:#4a3340}
+  textarea{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:110px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
+  .invit{margin:18px 0 0;padding:16px 12px;border-top:2px solid #e6cdb8;text-align:left}
+  .invit h3{margin:0 0 6px;font-size:1.15rem;color:#7a1f3d;text-align:center}
   .erreur{margin:10px 0 0;padding:10px 12px;background:#fdecee;border:2px solid #9b1c2e;border-radius:10px;color:#6b0f1e;font-weight:bold;text-align:left}
   .bascule{margin:14px 0 0;text-align:center}
   button{font:inherit;font-size:1.15rem;font-weight:bold;background:#7a1f3d;color:#fff;border:2px solid #7a1f3d;border-radius:999px;padding:14px 30px;min-height:52px;cursor:pointer}
@@ -44,6 +47,11 @@
   .actions{display:flex;flex-direction:column;gap:10px;align-items:center;margin-top:14px}
   .actions a.bouton{display:inline-block;text-decoration:none;font-weight:bold;background:#7a1f3d;color:#fff;border-radius:999px;padding:14px 26px;min-height:52px}
   #copie-etat{min-height:1.4em;margin:6px 0 0;font-size:.95rem}
+  fieldset{border:0;margin:0 0 14px;padding:0;text-align:left;max-width:420px;margin-left:auto;margin-right:auto}
+  legend{font-weight:bold;margin:0 0 8px;padding:0}
+  select{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:48px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
+  select:focus-visible{outline:3px solid #2b1220;outline-offset:3px}
+  .reglement input[type=radio]{border-radius:50%}
   footer{margin-top:34px;font-size:.9rem;color:#4a3340}
   footer a{color:#7a1f3d}
 </style>
@@ -70,8 +78,6 @@
       <div class="champ"><label for="i-mail">Adresse e-mail</label><input type="email" id="i-mail" autocomplete="email" required></div>
       <div class="champ"><label for="i-mdp">Mot de passe</label><input type="password" id="i-mdp" autocomplete="new-password" required aria-describedby="i-mdp-aide">
         <p class="aide" id="i-mdp-aide">Au moins 8 caractères, avec une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).</p></div>
-      <div class="champ"><label for="i-parrain">E-mail de la personne qui vous a invité(e) (facultatif)</label><input type="email" id="i-parrain" autocomplete="off" aria-describedby="i-parrain-aide">
-        <p class="aide" id="i-parrain-aide">Si une personne qui a un compte vous a parrainé(e), indiquez son adresse e-mail : elle gagne une chance de plus au tirage.</p></div>
       <div class="reglement"><input type="checkbox" id="i-offres"><label for="i-offres">J'accepte de recevoir les offres et nouveautés par e-mail (facultatif).</label></div>
       <div class="centre"><button type="submit" id="b-inscription">Créer mon compte</button></div>
       <p id="e-inscription" class="erreur" role="alert" hidden></p>
@@ -91,6 +97,22 @@
     <h2 id="titre-confirm" tabindex="-1">Merci pour votre inscription !</h2>
     <p>Un e-mail de confirmation vient de vous être envoyé. Appuyez sur le lien qu'il contient (pensez à regarder dans vos courriers indésirables), puis revenez ici.</p>
     <p class="centre"><button type="button" id="b-confirme">J'ai confirmé mon adresse : me connecter</button></p>
+  </section>
+
+  <section id="s-parrainage" class="etape" aria-labelledby="titre-parrainage" hidden>
+    <h2 id="titre-parrainage" tabindex="-1">Parrainer vos proches (facultatif)</h2>
+    <p>Vous pouvez inviter vos proches avant de tourner la roue. Ce n'est pas obligatoire : vous pouvez passer directement à la roue.</p>
+    <div class="invit" id="bloc-invit">
+      <h3>Voulez-vous parrainer quelqu'un ?</h3>
+      <p class="aide">Chaque proche qui s'inscrit et valide le règlement vous donne une chance de plus au tirage au sort, et 1 point fidélité. C'est le site qui leur envoie l'invitation, avec votre nom.</p>
+      <form id="f-invit" novalidate>
+        <div class="champ"><label for="v-mails">Adresses e-mail de vos proches (une par ligne, 5 au maximum)</label><textarea id="v-mails" autocomplete="off"></textarea></div>
+        <div class="reglement"><input type="checkbox" id="v-accord"><label for="v-accord">Je confirme que ces personnes sont des proches. Un seul e-mail leur sera envoyé, avec mon nom, et leur adresse ne sera pas conservée.</label></div>
+        <div class="centre"><button type="submit" id="b-inviter" class="secondaire">Envoyer l'invitation</button></div>
+        <p id="e-invit" role="alert" class="aide centre"></p>
+      </form>
+    </div>
+    <p class="centre"><button type="button" id="b-continuer">Continuer vers la roue</button></p>
   </section>
 
   <section id="s-roue" aria-labelledby="titre-roue" hidden>
@@ -125,6 +147,24 @@
       <a href="regle-jeu.html" target="_blank" rel="noopener">Lire le règlement du jeu</a><br>
       <a href="regle-jeu.html?imprimer=1" target="_blank" rel="noopener">Imprimer ou enregistrer en PDF</a>
     </p>
+    <fieldset id="provenance">
+      <legend>Comment nous avez-vous connus ?</legend>
+      <div class="reglement"><input type="radio" name="prov" id="prov-site" value="Site internet"><label for="prov-site">Site internet</label></div>
+      <div class="reglement"><input type="radio" name="prov" id="prov-reseaux" value="Réseaux sociaux"><label for="prov-reseaux">Réseaux sociaux</label></div>
+      <div class="champ" id="bloc-reseau" hidden>
+        <label for="prov-reseau">Quel réseau social ?</label>
+        <select id="prov-reseau">
+          <option value="">Choisissez un réseau</option>
+          <option value="Facebook">Facebook</option>
+          <option value="Instagram">Instagram</option>
+          <option value="TikTok">TikTok</option>
+          <option value="LinkedIn">LinkedIn</option>
+          <option value="Pinterest">Pinterest</option>
+        </select>
+      </div>
+      <div class="reglement"><input type="radio" name="prov" id="prov-marche" value="Marché ou salon"><label for="prov-marche">Marché ou salon</label></div>
+      <div class="reglement"><input type="radio" name="prov" id="prov-bouche" value="Bouche à oreille"><label for="prov-bouche">Bouche à oreille</label></div>
+    </fieldset>
     <p><strong>Pour participer au tirage au sort, veuillez cocher la case ci-dessous.</strong></p>
     <div class="reglement">
       <input type="checkbox" id="ok-reglement">
@@ -185,13 +225,16 @@
   var code = '';
   var tirage = false;
   var jeton = '';
+  var invitRestantes = 10;
+  var parrainageVu = false;
+  try { var pp = new URLSearchParams(window.location.search).get('p'); if (pp) { window.localStorage.setItem('roue_parrain', pp); } } catch (e) { /* pas grave */ }
 
   /* ---------- petits outils ---------- */
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null) { window.localStorage.removeItem(k); } else { window.localStorage.setItem(k, v); } } catch (e) { /* pas grave */ } }
   function lireJeton() { return lsGet('roue_token') || lsGet('aph_token') || ''; }
   function cacherTout() {
-    ['s-info', 's-compte', 's-confirm', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
+    ['s-info', 's-compte', 's-confirm', 's-parrainage', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
   }
   function aller(section) {
     section.hidden = false;
@@ -291,6 +334,11 @@
     bouton.textContent = 'Tourner la roue';
     aller($('s-roue'));
   }
+  function montrerParrainage() {
+    cacherTout();
+    $('bloc-invit').hidden = invitRestantes <= 0;
+    aller($('s-parrainage'));
+  }
   function montrerCadeauEtSuite() {
     cacherTout();
     remplirCadeau();
@@ -311,11 +359,11 @@
   function appliquerEtat(e) {
     if (e.avant) { info('Le jeu ouvre bientôt', 'Le jeu ouvre le 8 décembre 2026 à 6 h. Revenez à ce moment-là !'); return; }
     if (e.apres) { info('Le jeu est terminé', 'Merci de votre participation ! Les résultats du tirage au sort seront annoncés dans le groupe.'); return; }
-    if (e.eligible === false) { info('Jeu réservé aux nouvelles inscriptions', 'Ce jeu est réservé aux comptes créés à partir du 8 décembre 2026.'); return; }
     lot = typeof e.lot === 'number' ? e.lot : -1;
     code = e.code || '';
     tirage = !!e.tirage;
-    if (e.tourne) { montrerCadeauEtSuite(); } else { montrerRoue(); }
+    if (typeof e.invitationsRestantes === 'number') { invitRestantes = e.invitationsRestantes; }
+    if (e.tourne) { montrerCadeauEtSuite(); } else if (!parrainageVu && invitRestantes > 0) { montrerParrainage(); } else { montrerRoue(); }
   }
 
   function montrerCompte(connexion) {
@@ -329,7 +377,7 @@
 
   function chargerEtat() {
     jeton = lireJeton();
-    if (!jeton) { montrerCompte(false); return; }
+    if (!jeton) { montrerCompte(/[?&]m=connexion/.test(window.location.search)); return; }
     appel('/jeu/etat', {}, true).then(function (r) {
       if (r.status === 401) { lsSet('roue_token', null); jeton = ''; montrerCompte(true); return; }
       if (!r.ok) { info('Un souci est survenu', r.j.erreur || 'Réessayez dans un instant.'); return; }
@@ -366,15 +414,26 @@
     });
   }
 
+  function provenance() {
+    var r = document.querySelector('input[name="prov"]:checked');
+    if (!r) { return ''; }
+    if (r.value === 'Réseaux sociaux') {
+      var n = $('prov-reseau').value;
+      return n ? 'Réseaux sociaux – ' + n : '';
+    }
+    return r.value;
+  }
+  function majValider() { validerBtn.disabled = !(caseOk.checked && provenance()); }
   function valider() {
-    if (!caseOk.checked) { return; }
+    if (!caseOk.checked || !provenance()) { return; }
     validerBtn.disabled = true;
     etatValid.textContent = '';
-    var suite = test ? Promise.resolve({ ok: true, status: 200, j: { tirage: true } }) : appel('/jeu/valider', { accepte: true }, true);
+    var suite = test ? Promise.resolve({ ok: true, status: 200, j: { tirage: true } }) : appel('/jeu/valider', { accepte: true, provenance: provenance() }, true);
     suite.then(function (r) {
       if (r.status === 401) { lsSet('roue_token', null); montrerCompte(true); return; }
       if (!r.ok) { validerBtn.disabled = false; etatValid.textContent = r.j.erreur || 'Un souci est survenu. Réessayez.'; return; }
       caseOk.disabled = true;
+      validerBtn.disabled = true;
       validerBtn.textContent = 'Règlement validé';
       tirage = true;
       montrerFinal();
@@ -412,7 +471,7 @@
     if (!/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(mdp)) { erreur('e-inscription', 'Le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).'); return; }
     var offres = $('i-offres').checked;
     $('b-inscription').disabled = true;
-    appel('/inscription', { jeu: true, prenom: prenom, nom: nom, mail: mail, mdp: mdp, parrain: $('i-parrain').value.trim(), accepte: offres, newsletter: false, aucun: !offres }, false).then(function (r) {
+    appel('/inscription', { jeu: true, prenom: prenom, nom: nom, mail: mail, mdp: mdp, parrainJeton: lsGet('roue_parrain') || '', accepte: offres, newsletter: false, aucun: !offres }, false).then(function (r) {
       $('b-inscription').disabled = false;
       if (!r.ok) { erreur('e-inscription', r.j.erreur || 'Un souci est survenu. Réessayez dans un instant.'); return; }
       $('c-mail').value = mail;
@@ -434,11 +493,35 @@
       chargerEtat();
     });
   });
+  $('f-invit').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var zone = $('e-invit');
+    zone.textContent = '';
+    var mails = $('v-mails').value.trim();
+    if (!mails) { zone.textContent = 'Merci d’indiquer au moins une adresse e-mail.'; return; }
+    if (!$('v-accord').checked) { zone.textContent = 'Merci de cocher la case pour confirmer.'; return; }
+    $('b-inviter').disabled = true;
+    var suite = test ? Promise.resolve({ ok: true, status: 200, j: { message: 'Merci ! Les invitations ont été envoyées.', invitationsRestantes: 5 } }) : appel('/jeu/inviter', { mails: mails, accord: true }, true);
+    suite.then(function (r) {
+      $('b-inviter').disabled = false;
+      if (r.status === 401) { lsSet('roue_token', null); montrerCompte(true); return; }
+      if (!r.ok) { zone.textContent = r.j.erreur || 'Un souci est survenu. Réessayez.'; return; }
+      zone.textContent = r.j.message || 'Merci ! Les invitations ont été envoyées.';
+      $('v-mails').value = '';
+      $('v-accord').checked = false;
+      if (typeof r.j.invitationsRestantes === 'number') { invitRestantes = r.j.invitationsRestantes; if (invitRestantes <= 0) { $('f-invit').hidden = true; } }
+    });
+  });
   $('vers-connexion').addEventListener('click', function () { montrerCompte(true); });
   $('vers-inscription').addEventListener('click', function () { montrerCompte(false); });
   $('b-confirme').addEventListener('click', function () { montrerCompte(true); });
 
-  caseOk.addEventListener('change', function () { validerBtn.disabled = !caseOk.checked; });
+  caseOk.addEventListener('change', majValider);
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="prov"]'), function (r) {
+    r.addEventListener('change', function () { $('bloc-reseau').hidden = !$('prov-reseaux').checked; majValider(); });
+  });
+  $('prov-reseau').addEventListener('change', majValider);
+  $('b-continuer').addEventListener('click', function () { parrainageVu = true; montrerRoue(); });
   validerBtn.addEventListener('click', valider);
   bouton.addEventListener('click', tourner);
   $('copier').addEventListener('click', copier);
@@ -446,7 +529,7 @@
   window.addEventListener('resize', function () { dessiner(rot); });
 
   dessiner(0);
-  if (test) { montrerRoue(); } else { chargerEtat(); }
+  if (test) { montrerParrainage(); } else { chargerEtat(); }
 })();
 </script>
 </body>
