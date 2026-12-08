@@ -78,6 +78,13 @@
     <p id="texte-info"></p>
   </section>
 
+  <section id="s-choix" class="etape" aria-labelledby="titre-choix" hidden>
+    <h2 id="titre-choix" tabindex="-1">Bienvenue sur la roue des cadeaux !</h2>
+    <p class="intro">Pour jouer, connectez-vous ou créez votre compte.</p>
+    <p class="centre"><button type="button" id="choix-connexion">Se connecter</button></p>
+    <p class="centre"><button type="button" id="choix-inscription" class="secondaire">S'inscrire</button></p>
+  </section>
+
   <section id="s-compte" class="etape" aria-labelledby="titre-compte" hidden>
     <h2 id="titre-compte" tabindex="-1">Créez votre compte pour jouer</h2>
     <p class="intro" id="intro-compte">Inscrivez-vous, puis tournez la roue pour découvrir votre cadeau, en attendant le tirage au sort du 4 janvier 2027.</p>
@@ -263,7 +270,7 @@
   $('i-naiss').addEventListener('input', function () { saisieDate(this, false); });
   $('i-naiss').addEventListener('blur', function () { saisieDate(this, true); });
   function cacherTout() {
-    ['s-info', 's-compte', 's-confirm', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
+    ['s-info', 's-choix', 's-compte', 's-confirm', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
   }
   function aller(section) {
     section.hidden = false;
@@ -411,7 +418,11 @@
 
   function chargerEtat() {
     jeton = lireJeton();
-    if (!jeton) { montrerCompte(/[?&]m=connexion/.test(window.location.search)); return; }
+    if (!jeton) {
+      if (/[?&]m=connexion/.test(window.location.search)) { montrerCompte(true); return; }
+      if (/[?&]m=inscription/.test(window.location.search)) { montrerCompte(false); return; }
+      cacherTout(); aller($('s-choix')); return;
+    }
     appel('/jeu/etat', {}, true).then(function (r) {
       if (r.status === 401) { lsSet('roue_token', null); jeton = ''; montrerCompte(true); return; }
       if (!r.ok) { info('Un souci est survenu', r.j.erreur || 'Réessayez dans un instant.'); return; }
@@ -548,6 +559,8 @@
       if (typeof r.j.invitationsRestantes === 'number') { invitRestantes = r.j.invitationsRestantes; if (invitRestantes <= 0) { $('f-invit').hidden = true; } }
     });
   });
+  $('choix-connexion').addEventListener('click', function () { montrerCompte(true); });
+  $('choix-inscription').addEventListener('click', function () { montrerCompte(false); });
   $('vers-connexion').addEventListener('click', function () { montrerCompte(true); });
   $('vers-inscription').addEventListener('click', function () { montrerCompte(false); });
   $('b-confirme').addEventListener('click', function () { montrerCompte(true); });
