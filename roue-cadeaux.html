@@ -27,8 +27,18 @@
   form{text-align:left;max-width:420px;margin:0 auto}
   .champ{margin:0 0 12px}
   .champ label{display:block;font-weight:bold;margin:0 0 4px}
-  .champ input[type=text],.champ input[type=email],.champ input[type=password]{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:48px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
+  .champ input[type=text],.champ input[type=email],.champ input[type=password],.champ input[type=tel],.champ input[type=date]{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:48px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
   .aide{margin:4px 0 0;font-size:.9rem;color:#4a3340}
+  .prefs{border:0;margin:6px 0 14px;padding:0}
+  .prefs legend{font-weight:bold;padding:0;margin:0 0 4px}
+  .prefs .aide{margin:0 0 8px}
+  .inter{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:0 0 10px}
+  .inter label{flex:1}
+  .inter input{appearance:none;-webkit-appearance:none;flex:none;width:56px;height:32px;border-radius:16px;background:#8f7f86;position:relative;cursor:pointer;margin:0;border:0}
+  .inter input::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+  .inter input:checked{background:#7a1f3d}
+  .inter input:checked::after{left:28px}
+  .inter input:focus-visible{outline:3px solid #2b1220;outline-offset:2px}
   textarea{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:110px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
   .invit{margin:18px 0 0;padding:16px 12px;border-top:2px solid #e6cdb8;text-align:left}
   .invit h3{margin:0 0 6px;font-size:1.15rem;color:#7a1f3d;text-align:center}
@@ -76,9 +86,17 @@
       <div class="champ"><label for="i-prenom">Prénom</label><input type="text" id="i-prenom" autocomplete="given-name" required></div>
       <div class="champ"><label for="i-nom">Nom</label><input type="text" id="i-nom" autocomplete="family-name" required></div>
       <div class="champ"><label for="i-mail">Adresse e-mail</label><input type="email" id="i-mail" autocomplete="email" required></div>
+      <div class="champ"><label for="i-tel">Téléphone</label><input type="tel" id="i-tel" autocomplete="tel" placeholder="06 XX XX XX XX" required></div>
+      <div class="champ"><label for="i-naiss">Date de naissance</label><input type="date" id="i-naiss" autocomplete="bday" required aria-describedby="i-naiss-aide"><p class="aide" id="i-naiss-aide">Pour vous offrir votre carte cadeau le jour de votre anniversaire.</p></div>
       <div class="champ"><label for="i-mdp">Mot de passe</label><input type="password" id="i-mdp" autocomplete="new-password" required aria-describedby="i-mdp-aide">
         <p class="aide" id="i-mdp-aide">Au moins 8 caractères, avec une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).</p></div>
-      <div class="reglement"><input type="checkbox" id="i-offres"><label for="i-offres">J'accepte de recevoir les offres et nouveautés par e-mail (facultatif).</label></div>
+      <fieldset class="prefs"><legend>Mes préférences</legend>
+        <p class="aide">Les e-mails liés à votre commande (confirmation, suivi et demande d’avis) vous sont toujours envoyés.</p>
+        <p class="aide"><strong>Je souhaite recevoir par e-mail :</strong></p>
+        <div class="inter"><label for="i-a">Carte d’anniversaire et bon de fidélité</label><input type="checkbox" role="switch" id="i-a" checked></div>
+        <div class="inter"><label for="i-n">Newsletter, nouveautés, promotions et offres spéciales</label><input type="checkbox" role="switch" id="i-n" checked></div>
+        <p class="aide">Vous pouvez vous désabonner à tout moment depuis votre compte, rubrique « Mes préférences ». Si vous vous désabonnez, vous ne recevrez ni la carte d’anniversaire, ni les bons de fidélité.</p>
+      </fieldset>
       <div class="centre"><button type="submit" id="b-inscription">Créer mon compte</button></div>
       <p id="e-inscription" class="erreur" role="alert" hidden></p>
       <p class="bascule"><button type="button" class="lien" id="vers-connexion">J'ai déjà un compte : me connecter</button></p>
@@ -104,7 +122,7 @@
     <p>Vous pouvez inviter vos proches avant de tourner la roue. Ce n'est pas obligatoire : vous pouvez passer directement à la roue.</p>
     <div class="invit" id="bloc-invit">
       <h3>Voulez-vous parrainer quelqu'un ?</h3>
-      <p class="aide">Chaque proche qui s'inscrit et valide le règlement vous donne une chance de plus au tirage au sort, et 1 point fidélité. C'est le site qui leur envoie l'invitation, avec votre nom.</p>
+      <p class="aide">Chaque proche qui s'inscrit grâce à votre invitation vous donne une chance de plus au tirage au sort, et 1 point fidélité. C'est le site qui leur envoie l'invitation, avec votre nom.</p>
       <form id="f-invit" novalidate>
         <div class="champ"><label for="v-mails">Adresses e-mail de vos proches (une par ligne, 5 au maximum)</label><textarea id="v-mails" autocomplete="off"></textarea></div>
         <div class="reglement"><input type="checkbox" id="v-accord"><label for="v-accord">Je confirme que ces personnes sont des proches. Un seul e-mail leur sera envoyé, avec mon nom, et leur adresse ne sera pas conservée.</label></div>
@@ -465,13 +483,15 @@
   $('f-inscription').addEventListener('submit', function (ev) {
     ev.preventDefault();
     erreur('e-inscription', '');
-    var prenom = $('i-prenom').value.trim(), nom = $('i-nom').value.trim(), mail = $('i-mail').value.trim(), mdp = $('i-mdp').value;
+    var prenom = $('i-prenom').value.trim(), nom = $('i-nom').value.trim(), mail = $('i-mail').value.trim(), mdp = $('i-mdp').value, tel = $('i-tel').value.trim(), naiss = $('i-naiss').value;
     if (!prenom || !nom) { erreur('e-inscription', 'Merci d’indiquer votre prénom et votre nom.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { erreur('e-inscription', 'Merci d’indiquer une adresse e-mail valide.'); return; }
+    if (tel.replace(/\D/g, '').length < 9) { erreur('e-inscription', 'Merci d’indiquer votre numéro de téléphone.'); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(naiss)) { erreur('e-inscription', 'Merci d’indiquer votre date de naissance.'); return; }
     if (!/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(mdp)) { erreur('e-inscription', 'Le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).'); return; }
-    var offres = $('i-offres').checked;
+    var pa = $('i-a').checked, pn = $('i-n').checked;
     $('b-inscription').disabled = true;
-    appel('/inscription', { jeu: true, prenom: prenom, nom: nom, mail: mail, mdp: mdp, parrainJeton: lsGet('roue_parrain') || '', accepte: offres, newsletter: false, aucun: !offres }, false).then(function (r) {
+    appel('/inscription', { jeu: true, prenom: prenom, nom: nom, mail: mail, mdp: mdp, parrainJeton: lsGet('roue_parrain') || '', tel: tel, naissance: naiss, accepte: pa, newsletter: pn, aucun: !pa && !pn }, false).then(function (r) {
       $('b-inscription').disabled = false;
       if (!r.ok) { erreur('e-inscription', r.j.erreur || 'Un souci est survenu. Réessayez dans un instant.'); return; }
       $('c-mail').value = mail;

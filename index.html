@@ -734,6 +734,7 @@ footer{background:var(--brun);color:rgba(253,250,247,.8);padding:55px 24px 26px}
 
 /* ── Compte client ── */
 .compte-page{max-width:700px;margin:0 auto;padding:100px 24px 60px}
+.aph-inter{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px;color:var(--brun-m);line-height:1.5}.aph-inter label{flex:1}.aph-inter input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;border-radius:13px;background:#a89c94;position:relative;cursor:pointer;margin:0;border:0;transition:background .15s}.aph-inter input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.aph-inter input:checked{background:var(--terra)}.aph-inter input:checked::after{left:23px}.aph-inter input:focus-visible{outline:3px solid var(--brun);outline-offset:2px}
 .compte-card{background:white;border-radius:var(--r);box-shadow:var(--sh);padding:28px;margin-bottom:20px}
 .compte-titre{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--brun);margin-bottom:18px;display:flex;align-items:center;gap:10px}
 .form-field{margin-bottom:14px}
@@ -2978,7 +2979,7 @@ window.exhcPreselect = function(e){
     var v = function (id) { var x = $(id); return x ? String(x.value || "").trim() : ""; };
     var prenom = v("c-prenom"), nom = v("c-nom"), mail = v("c-email"), mdp = $("c-mdp") ? $("c-mdp").value : "", nais = v("c-datenaissance");
     if (!prenom || !nom || !mail || !mdp || !nais || !v("c-tel") || !v("c-adresse") || !v("c-cp") || !v("c-ville")) return dire("Merci de remplir tous les champs marqués d'une étoile (*) : nom, e-mail, téléphone, adresse, date de naissance et mot de passe.");
-    var pf = lirePrefs("c"); if (!pf.a && !pf.n && !pf.x) return dire("Merci de choisir vos préférences d'e-mails (une des trois cases).");
+    var pf = lirePrefs("c");
     if (!mdpFort(mdp)) return dire(MSG_MDP);
     setAdr({ adresse: v("c-adresse"), adresse2: v("c-adresse2"), cp: v("c-cp"), ville: v("c-ville") });
     var b = $("c-btn"); if (b) { b.disabled = true; b.textContent = "Création en cours…"; }
@@ -3051,18 +3052,17 @@ window.exhcPreselect = function(e){
       '<div style="margin-top:16px;padding-top:14px;border-top:1px dashed rgba(201,169,110,.3)"><button type="button" class="btn-s" style="font-size:12px;padding:6px 16px" onclick="afficherSuppression()">Supprimer mon compte</button><div id="suppr-zone"></div></div></div>';
   }
   function blocPrefs(pre, direct, p) {
-    var a = p ? !!p.accepte : false, n = p ? !!p.newsletter : false, x = p ? (!a && !n) : false;
-    var l = function (k, ck, txt) { return '<label style="display:flex;gap:8px;align-items:flex-start;font-size:13px;color:var(--brun-m);line-height:1.5;margin:6px 0"><input id="' + pre + '-' + k + '" type="checkbox" ' + (ck ? "checked" : "") + ' onchange="changerPref(\'' + pre + "','" + k + "'," + (direct ? "true" : "false") + ')" style="margin-top:3px"/><span>' + txt + "</span></label>"; };
-    return '<fieldset style="border:none;padding:0;margin:10px 0 4px"><legend style="font-size:13px;font-weight:700;color:var(--brun);margin-bottom:4px">Je souhaite recevoir par e-mail' + (direct ? "" : " *") + " :</legend>" +
-      l("a", a, "Cadeau anniversaire et bon fidélité") + l("n", n, "Newsletter (nouveautés, promotions et offres spéciales)") + l("x", x, "Ne rien recevoir") + "</fieldset>" +
-      '<p style="font-size:11px;color:var(--gris);line-height:1.5;margin:4px 0 0">Les e-mails liés à vos commandes (confirmation, suivi) et la demande d\'avis après votre commande vous sont toujours envoyés.</p>';
+    var a = p ? !!p.accepte : true, n = p ? !!p.newsletter : true;
+    var l = function (k, ck, txt) { return '<div class="aph-inter"><label for="' + pre + '-' + k + '">' + txt + '</label><input id="' + pre + '-' + k + '" type="checkbox" role="switch" ' + (ck ? "checked" : "") + ' onchange="changerPref(\'' + pre + "','" + k + "'," + (direct ? "true" : "false") + ')"/></div>'; };
+    return '<fieldset style="border:none;padding:0;margin:10px 0 4px"><legend style="font-size:13px;font-weight:700;color:var(--brun);margin-bottom:4px">Mes préférences</legend>' +
+      '<p style="font-size:12px;color:var(--gris);line-height:1.5;margin:0 0 8px">Les e-mails liés à votre commande (confirmation, suivi et demande d\'avis) vous sont toujours envoyés.</p>' +
+      '<p style="font-size:13px;font-weight:700;color:var(--brun-m);margin:0 0 6px">Je souhaite recevoir par e-mail :</p>' +
+      l("a", a, "Carte d\'anniversaire et bon de fidélité") + l("n", n, "Newsletter, nouveautés, promotions et offres spéciales") + "</fieldset>" +
+      '<p style="font-size:11px;color:var(--gris);line-height:1.5;margin:4px 0 0">Vous pouvez vous désabonner à tout moment depuis votre compte, rubrique « Mes préférences ». Si vous vous désabonnez, vous ne recevrez ni la carte d\'anniversaire, ni les bons de fidélité.</p>';
   }
-  function lirePrefs(pre) { var g = function (k) { var e = $(pre + "-" + k); return !!(e && e.checked); }; return { a: g("a"), n: g("n"), x: g("x") }; }
+  function lirePrefs(pre) { var g = function (k) { var e = $(pre + "-" + k); return !!(e && e.checked); }; var a = g("a"), n = g("n"); return { a: a, n: n, x: !a && !n }; }
   window.changerPref = function (pre, k, direct) {
-    var A = $(pre + "-a"), N = $(pre + "-n"), X = $(pre + "-x");
-    if (k === "x" && X.checked) { A.checked = false; N.checked = false; }
-    else if (k !== "x" && (A.checked || N.checked)) X.checked = false;
-    if (!A.checked && !N.checked && !X.checked) X.checked = true;
+    var A = $(pre + "-a"), N = $(pre + "-n");
     if (direct) window.majPrefMail(A.checked, N.checked);
   };
   window.majPrefMail = function (a, n) {
