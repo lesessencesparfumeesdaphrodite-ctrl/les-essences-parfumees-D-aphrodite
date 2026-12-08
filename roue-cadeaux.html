@@ -117,22 +117,6 @@
     <p class="centre"><button type="button" id="b-confirme">J'ai confirmé mon adresse : me connecter</button></p>
   </section>
 
-  <section id="s-parrainage" class="etape" aria-labelledby="titre-parrainage" hidden>
-    <h2 id="titre-parrainage" tabindex="-1">Parrainer vos proches (facultatif)</h2>
-    <p>Vous pouvez inviter vos proches avant de tourner la roue. Ce n'est pas obligatoire : vous pouvez passer directement à la roue.</p>
-    <div class="invit" id="bloc-invit">
-      <h3>Voulez-vous parrainer quelqu'un ?</h3>
-      <p class="aide">Chaque proche qui s'inscrit grâce à votre invitation vous donne une chance de plus au tirage au sort, et 1 point fidélité. C'est le site qui leur envoie l'invitation, avec votre nom.</p>
-      <form id="f-invit" novalidate>
-        <div class="champ"><label for="v-mails">Adresses e-mail de vos proches (une par ligne, 5 au maximum)</label><textarea id="v-mails" autocomplete="off"></textarea></div>
-        <div class="reglement"><input type="checkbox" id="v-accord"><label for="v-accord">Je confirme que ces personnes sont des proches. Un seul e-mail leur sera envoyé, avec mon nom, et leur adresse ne sera pas conservée.</label></div>
-        <div class="centre"><button type="submit" id="b-inviter" class="secondaire">Envoyer l'invitation</button></div>
-        <p id="e-invit" role="alert" class="aide centre"></p>
-      </form>
-    </div>
-    <p class="centre"><button type="button" id="b-continuer">Continuer vers la roue</button></p>
-  </section>
-
   <section id="s-roue" aria-labelledby="titre-roue" hidden>
     <h2 id="titre-roue" tabindex="-1">Merci pour votre inscription !</h2>
     <p class="intro" id="intro-roue">Tournez la roue pour découvrir votre cadeau, en attendant le tirage au sort du 4 janvier 2027.</p>
@@ -200,6 +184,16 @@
       <button type="button" id="fermer" class="secondaire" aria-label="Fermer la fenêtre">✕ Fermer</button>
     </div>
     <p id="au-revoir" role="status" aria-live="polite"></p>
+    <div class="invit" id="bloc-invit">
+      <h3>Voulez-vous parrainer quelqu'un ? (facultatif)</h3>
+      <p class="aide">Chaque proche qui s'inscrit grâce à votre invitation vous donne <strong>une chance supplémentaire</strong> de gagner au tirage au sort, et 1 point de fidélité. C'est le site qui leur envoie l'invitation, avec votre nom.</p>
+      <form id="f-invit" novalidate>
+        <div class="champ"><label for="v-mails">Adresses e-mail de vos proches (une par ligne, 5 au maximum)</label><textarea id="v-mails" autocomplete="off"></textarea></div>
+        <div class="reglement"><input type="checkbox" id="v-accord"><label for="v-accord">Je confirme que ces personnes sont des proches. Un seul e-mail leur sera envoyé, avec mon nom, et leur adresse ne sera pas conservée.</label></div>
+        <div class="centre"><button type="submit" id="b-inviter" class="secondaire">Envoyer l'invitation</button></div>
+        <p id="e-invit" role="alert" class="aide centre"></p>
+      </form>
+    </div>
   </section>
 
   <footer>
@@ -244,7 +238,6 @@
   var tirage = false;
   var jeton = '';
   var invitRestantes = 10;
-  var parrainageVu = false;
   try { var pp = new URLSearchParams(window.location.search).get('p'); if (pp) { window.localStorage.setItem('roue_parrain', pp); } } catch (e) { /* pas grave */ }
 
   /* ---------- petits outils ---------- */
@@ -252,7 +245,7 @@
   function lsSet(k, v) { try { if (v === null) { window.localStorage.removeItem(k); } else { window.localStorage.setItem(k, v); } } catch (e) { /* pas grave */ } }
   function lireJeton() { return lsGet('roue_token') || lsGet('aph_token') || ''; }
   function cacherTout() {
-    ['s-info', 's-compte', 's-confirm', 's-parrainage', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
+    ['s-info', 's-compte', 's-confirm', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
   }
   function aller(section) {
     section.hidden = false;
@@ -352,11 +345,6 @@
     bouton.textContent = 'Tourner la roue';
     aller($('s-roue'));
   }
-  function montrerParrainage() {
-    cacherTout();
-    $('bloc-invit').hidden = invitRestantes <= 0;
-    aller($('s-parrainage'));
-  }
   function montrerCadeauEtSuite() {
     cacherTout();
     remplirCadeau();
@@ -370,6 +358,7 @@
     $('s-reglement').hidden = true;
     remplirCadeau();
     $('s-cadeau').hidden = false;
+    $('bloc-invit').hidden = invitRestantes <= 0;
     aller($('s-final'));
   }
 
@@ -381,7 +370,7 @@
     code = e.code || '';
     tirage = !!e.tirage;
     if (typeof e.invitationsRestantes === 'number') { invitRestantes = e.invitationsRestantes; }
-    if (e.tourne) { montrerCadeauEtSuite(); } else if (!parrainageVu && invitRestantes > 0) { montrerParrainage(); } else { montrerRoue(); }
+    if (e.tourne) { montrerCadeauEtSuite(); } else { montrerRoue(); }
   }
 
   function montrerCompte(connexion) {
@@ -541,7 +530,6 @@
     r.addEventListener('change', function () { $('bloc-reseau').hidden = !$('prov-reseaux').checked; majValider(); });
   });
   $('prov-reseau').addEventListener('change', majValider);
-  $('b-continuer').addEventListener('click', function () { parrainageVu = true; montrerRoue(); });
   validerBtn.addEventListener('click', valider);
   bouton.addEventListener('click', tourner);
   $('copier').addEventListener('click', copier);
@@ -549,7 +537,7 @@
   window.addEventListener('resize', function () { dessiner(rot); });
 
   dessiner(0);
-  if (test) { montrerParrainage(); } else { chargerEtat(); }
+  if (test) { montrerRoue(); } else { chargerEtat(); }
 })();
 </script>
 </body>
