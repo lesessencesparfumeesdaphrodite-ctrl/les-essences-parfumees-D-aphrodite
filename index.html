@@ -3054,11 +3054,11 @@ window.exhcPreselect = function(e){
   function blocPrefs(pre, direct, p) {
     var a = p ? !!p.accepte : true, n = p ? !!p.newsletter : true;
     var l = function (k, ck, txt) { return '<div class="aph-inter"><label for="' + pre + '-' + k + '">' + txt + '</label><input id="' + pre + '-' + k + '" type="checkbox" role="switch" ' + (ck ? "checked" : "") + ' onchange="changerPref(\'' + pre + "','" + k + "'," + (direct ? "true" : "false") + ')"/></div>'; };
-    return '<fieldset style="border:none;padding:0;margin:10px 0 4px"><legend style="font-size:13px;font-weight:700;color:var(--brun);margin-bottom:4px">Mes préférences</legend>' +
-      '<p style="font-size:12px;color:var(--gris);line-height:1.5;margin:0 0 8px">Les e-mails liés à votre commande (confirmation, suivi et demande d\'avis) vous sont toujours envoyés.</p>' +
+    return '<fieldset style="border:none;padding:0;margin:10px 0 4px">' + (direct ? "" : '<legend style="font-family:\'Playfair Display\',serif;font-size:18px;font-weight:700;color:var(--brun);margin-bottom:8px">Mes préférences</legend>') +
+      '<p style="font-size:13px;color:var(--brun-m);line-height:1.6;margin:0 0 10px">Les e-mails liés à votre commande (confirmation, suivi et demande d\'avis) vous sont toujours envoyés.</p>' +
       '<p style="font-size:13px;font-weight:700;color:var(--brun-m);margin:0 0 6px">Je souhaite recevoir par e-mail :</p>' +
-      l("a", a, "Carte d\'anniversaire et bon de fidélité") + l("n", n, "Newsletter, nouveautés, promotions et offres spéciales") + "</fieldset>" +
-      '<p style="font-size:11px;color:var(--gris);line-height:1.5;margin:4px 0 0">Vous pouvez vous désabonner à tout moment depuis votre compte, rubrique « Mes préférences ». Si vous vous désabonnez, vous ne recevrez ni la carte d\'anniversaire, ni les bons de fidélité.</p>';
+      l("a", a, "Carte d\'anniversaire et bon de fidélité") + l("n", n, "Newsletter, nouveautés, promotions et offres promotionnelles") + "</fieldset>" +
+      '<p style="font-size:12px;color:var(--brun-m);line-height:1.6;margin:8px 0 0">Vous pouvez vous désabonner à tout moment depuis votre compte, rubrique « Mes préférences ».<br>Si vous vous désabonnez, vous ne recevrez ni la carte d\'anniversaire, ni les bons de fidélité.</p>';
   }
   function lirePrefs(pre) { var g = function (k) { var e = $(pre + "-" + k); return !!(e && e.checked); }; var a = g("a"), n = g("n"); return { a: a, n: n, x: !a && !n }; }
   window.changerPref = function (pre, k, direct) {
@@ -3074,10 +3074,17 @@ window.exhcPreselect = function(e){
   };
   window.afficherSuppression = function () {
     var z = $("suppr-zone"); if (!z) return;
-    z.innerHTML = '<p style="font-size:12px;color:var(--brun-m);line-height:1.6;margin:10px 0 8px">Votre compte, vos points et votre panier enregistré seront supprimés. Cette action est définitive. Saisissez votre mot de passe pour confirmer :</p>' +
+    z.innerHTML = '<div role="alertdialog" aria-labelledby="suppr-titre" style="margin-top:14px;padding:16px;border:2px solid var(--terra);border-radius:12px;background:#FFF6F1">' +
+      '<p id="suppr-titre" style="font-size:16px;font-weight:700;color:var(--terra);line-height:1.4;margin:0 0 10px">⚠️ Attention : la suppression de votre compte est définitive</p>' +
+      '<p style="font-size:15px;color:var(--brun);line-height:1.6;margin:0 0 10px">Si vous supprimez votre compte, vous perdrez <strong>tous vos points de fidélité cumulés à ce jour</strong>, votre carte de fidélité, vos bons et toutes vos informations.</p>' +
+      '<p style="font-size:15px;color:var(--brun);line-height:1.6;margin:0 0 12px"><strong>Vous ne pourrez jamais les retrouver, même si vous recréez un compte plus tard.</strong></p>' +
+      '<p style="font-size:13px;color:var(--brun-m);line-height:1.6;margin:0 0 8px">Pour confirmer, saisissez votre mot de passe :</p>' +
       '<div class="form-field"><label for="suppr-mdp">Mot de passe</label><input id="suppr-mdp" type="password" autocomplete="current-password"/></div>' +
-      '<button type="button" class="btn-p" style="font-size:12px;padding:8px 18px" onclick="confirmerSuppression()">Oui, supprimer définitivement mon compte</button><p id="suppr-msg" role="alert" aria-live="polite" style="font-size:12px;color:var(--terra);margin-top:6px;display:none"></p>';
+      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn-p" style="font-size:13px;padding:10px 20px" onclick="annulerSuppression()">Annuler, je garde mon compte</button>' +
+      '<button type="button" class="btn-s" style="font-size:13px;padding:10px 20px" onclick="confirmerSuppression()">Confirmer la suppression définitive</button></div>' +
+      '<p id="suppr-msg" role="alert" aria-live="polite" style="font-size:13px;color:var(--terra);margin-top:8px;display:none"></p></div>';
   };
+  window.annulerSuppression = function () { var z = $("suppr-zone"); if (z) z.innerHTML = ""; };
   window.confirmerSuppression = function () {
     var m = $("suppr-mdp"), z = $("suppr-msg");
     if (!m || !m.value) { if (z) { z.style.display = "block"; z.textContent = "Saisissez votre mot de passe."; } return; }
