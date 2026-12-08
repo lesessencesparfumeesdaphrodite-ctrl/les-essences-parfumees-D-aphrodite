@@ -87,7 +87,7 @@
       <div class="champ"><label for="i-nom">Nom</label><input type="text" id="i-nom" autocomplete="family-name" required></div>
       <div class="champ"><label for="i-mail">Adresse e-mail</label><input type="email" id="i-mail" autocomplete="email" required></div>
       <div class="champ"><label for="i-tel">Téléphone</label><input type="tel" id="i-tel" autocomplete="tel" placeholder="06 XX XX XX XX" required></div>
-      <div class="champ"><label for="i-naiss">Date de naissance</label><input type="date" id="i-naiss" autocomplete="bday" required aria-describedby="i-naiss-aide"><p class="aide" id="i-naiss-aide">Pour vous offrir votre carte cadeau le jour de votre anniversaire.</p></div>
+      <div class="champ"><label for="i-naiss">Date de naissance</label><input type="text" id="i-naiss" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="bday" required aria-describedby="i-naiss-aide"><p class="aide" id="i-naiss-aide">Pour vous offrir votre carte cadeau le jour de votre anniversaire. Tapez les chiffres, les / se mettent tout seuls.</p></div>
       <div class="champ"><label for="i-mdp">Mot de passe</label><input type="password" id="i-mdp" autocomplete="new-password" required aria-describedby="i-mdp-aide">
         <p class="aide" id="i-mdp-aide">Au moins 8 caractères, avec une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).</p></div>
       <fieldset class="prefs"><legend>Mes préférences</legend>
@@ -244,6 +244,23 @@
   function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
   function lsSet(k, v) { try { if (v === null) { window.localStorage.removeItem(k); } else { window.localStorage.setItem(k, v); } } catch (e) { /* pas grave */ } }
   function lireJeton() { return lsGet('roue_token') || lsGet('aph_token') || ''; }
+  function dateIso(t) {
+    var d = String(t || '').replace(/\D/g, ''), y;
+    if (d.length === 6) { var yy = +d.slice(4), ya = new Date().getFullYear() % 100; y = (yy <= ya ? 2000 : 1900) + yy; }
+    else if (d.length === 8) { y = +d.slice(4); } else { return ''; }
+    var j = +d.slice(0, 2), mo = +d.slice(2, 4), dt = new Date(y, mo - 1, j);
+    if (y < 1900 || y > new Date().getFullYear() || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== j) return '';
+    return y + '-' + ('0' + mo).slice(-2) + '-' + ('0' + j).slice(-2);
+  }
+  function saisieDate(el, fin) {
+    var d = el.value.replace(/\D/g, '').slice(0, 8), o = d.slice(0, 2);
+    if (d.length > 2) { o += '/' + d.slice(2, 4); }
+    if (d.length > 4) { o += '/' + d.slice(4); }
+    if (fin && d.length === 6) { var yy = +d.slice(4), ya = new Date().getFullYear() % 100; o = d.slice(0, 2) + '/' + d.slice(2, 4) + '/' + ((yy <= ya ? 2000 : 1900) + yy); }
+    el.value = o;
+  }
+  $('i-naiss').addEventListener('input', function () { saisieDate(this, false); });
+  $('i-naiss').addEventListener('blur', function () { saisieDate(this, true); });
   function cacherTout() {
     ['s-info', 's-compte', 's-confirm', 's-roue', 's-cadeau', 's-reglement', 's-final'].forEach(function (id) { $(id).hidden = true; });
   }
@@ -472,11 +489,11 @@
   $('f-inscription').addEventListener('submit', function (ev) {
     ev.preventDefault();
     erreur('e-inscription', '');
-    var prenom = $('i-prenom').value.trim(), nom = $('i-nom').value.trim(), mail = $('i-mail').value.trim(), mdp = $('i-mdp').value, tel = $('i-tel').value.trim(), naiss = $('i-naiss').value;
+    var prenom = $('i-prenom').value.trim(), nom = $('i-nom').value.trim(), mail = $('i-mail').value.trim(), mdp = $('i-mdp').value, tel = $('i-tel').value.trim(), naissBrut = $('i-naiss').value, naiss = dateIso(naissBrut);
     if (!prenom || !nom) { erreur('e-inscription', 'Merci d’indiquer votre prénom et votre nom.'); return; }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { erreur('e-inscription', 'Merci d’indiquer une adresse e-mail valide.'); return; }
     if (tel.replace(/\D/g, '').length < 9) { erreur('e-inscription', 'Merci d’indiquer votre numéro de téléphone.'); return; }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(naiss)) { erreur('e-inscription', 'Merci d’indiquer votre date de naissance.'); return; }
+    if (!naiss) { erreur('e-inscription', naissBrut ? 'Date de naissance : merci de l’écrire sous la forme jour/mois/année, par exemple 12/05/1980.' : 'Merci d’indiquer votre date de naissance.'); return; }
     if (!/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(mdp)) { erreur('e-inscription', 'Le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).'); return; }
     var pa = $('i-a').checked, pn = $('i-n').checked;
     $('b-inscription').disabled = true;

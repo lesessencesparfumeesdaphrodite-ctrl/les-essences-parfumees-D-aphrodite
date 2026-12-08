@@ -2969,7 +2969,7 @@ window.exhcPreselect = function(e){
       '<div class="form-field"><label for="c-adresse2">Complément d\'adresse</label><input id="c-adresse2" type="text" autocomplete="address-line2" placeholder="Appartement, bâtiment, étage..." value="' + H(old.adresse2) + '"/></div>' +
       '<div style="display:flex;gap:10px"><div class="form-field" style="flex:1"><label for="c-cp">Code postal *</label><input id="c-cp" type="text" autocomplete="postal-code" placeholder="69540" maxlength="5" value="' + H(old.cp) + '"/></div>' +
       '<div class="form-field" style="flex:2"><label for="c-ville">Ville *</label><input id="c-ville" type="text" autocomplete="address-level2" placeholder="Irigny" value="' + H(old.ville) + '"/></div></div>' +
-      '<div class="form-field"><label for="c-datenaissance">🎂 Date de naissance * <span style="font-weight:400;font-style:italic;font-size:12px">(pour vous offrir votre carte cadeau le jour de votre anniversaire)</span></label><input id="c-datenaissance" type="date" value="' + H(old.dateNaissance) + '"/></div>' +
+      '<div class="form-field"><label for="c-datenaissance">🎂 Date de naissance * <span style="font-weight:400;font-style:italic;font-size:12px">(pour vous offrir votre carte cadeau le jour de votre anniversaire)</span></label><input id="c-datenaissance" type="text" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="bday" oninput="saisieDate(this)" onblur="saisieDate(this,true)" value="' + H(dateAffichee(old.dateNaissance)) + '"/></div>' +
       '<div class="form-field"><label for="c-mdp">Mot de passe * (8 caractères minimum, une majuscule, un chiffre et un caractère spécial)</label>' + champMdp("c-mdp", "Choisissez un mot de passe") + "</div>" +
       blocPrefs("c", false) +
       '<button class="btn-p" id="c-btn" onclick="creerCompte()" style="width:100%;margin-top:8px">Créer mon compte</button>' + msgZone("") +
@@ -2977,7 +2977,8 @@ window.exhcPreselect = function(e){
   };
   window.creerCompte = function () {
     var v = function (id) { var x = $(id); return x ? String(x.value || "").trim() : ""; };
-    var prenom = v("c-prenom"), nom = v("c-nom"), mail = v("c-email"), mdp = $("c-mdp") ? $("c-mdp").value : "", nais = v("c-datenaissance");
+    var prenom = v("c-prenom"), nom = v("c-nom"), mail = v("c-email"), mdp = $("c-mdp") ? $("c-mdp").value : "", nais = window.dateIso(v("c-datenaissance")), naisBrut = v("c-datenaissance");
+    if (naisBrut && !nais) return dire("Date de naissance : merci de l'écrire sous la forme jour/mois/année, par exemple 12/05/1980.");
     if (!prenom || !nom || !mail || !mdp || !nais || !v("c-tel") || !v("c-adresse") || !v("c-cp") || !v("c-ville")) return dire("Merci de remplir tous les champs marqués d'une étoile (*) : nom, e-mail, téléphone, adresse, date de naissance et mot de passe.");
     var pf = lirePrefs("c");
     if (!mdpFort(mdp)) return dire(MSG_MDP);
@@ -3121,7 +3122,7 @@ window.exhcPreselect = function(e){
       '<div class="form-field"><label for="pw-ancien">Mot de passe actuel</label>' + champMdp2("pw-ancien", "Votre mot de passe actuel", "current-password") + "</div>" +
       '<div class="form-field"><label for="pw-nouveau">Nouveau mot de passe (8 caractères minimum)</label>' + champMdp2("pw-nouveau", "Votre nouveau mot de passe", "new-password", "changerMdp()") + "</div>" +
       '<button class="btn-s" onclick="changerMdp()" style="font-size:12px;padding:7px 18px">Changer mon mot de passe</button><p id="pw-msg" role="status" aria-live="polite" style="font-size:13px;margin:8px 0 0;display:none"></p></div>' +
-      carteFavoris() + carteQuestionnaires(p) + carteFidelite(p) + carteParrainage() + carteCommandes(p) + carteMessages() + carteCartes() + carteReglages(p);
+      carteFavoris() + carteQuestionnaires(p) + carteRoue() + carteFidelite(p) + carteParrainage() + carteCommandes(p) + carteMessages() + carteCartes() + carteReglages(p);
     majCoeurs(); window.chargerMessages();
   }
   window.apiContact = function (b) { return api("/contact", b); };
@@ -3144,6 +3145,23 @@ window.exhcPreselect = function(e){
       }).join("");
     });
   };
+  window.saisieDate = function (el, fin) {
+    var d = el.value.replace(/\D/g, "").slice(0, 8), o = d.slice(0, 2);
+    if (d.length > 2) o += "/" + d.slice(2, 4);
+    if (d.length > 4) o += "/" + d.slice(4);
+    if (fin && d.length === 6) { var yy = +d.slice(4), ya = new Date().getFullYear() % 100; o = d.slice(0, 2) + "/" + d.slice(2, 4) + "/" + ((yy <= ya ? 2000 : 1900) + yy); }
+    el.value = o;
+  };
+  window.dateIso = function (t) {
+    var d = String(t || "").replace(/\D/g, ""), j, mo, y;
+    if (d.length === 6) { var yy = +d.slice(4), ya = new Date().getFullYear() % 100; y = (yy <= ya ? 2000 : 1900) + yy; }
+    else if (d.length === 8) { y = +d.slice(4); } else { return ""; }
+    j = +d.slice(0, 2); mo = +d.slice(2, 4);
+    var dt = new Date(y, mo - 1, j);
+    if (y < 1900 || y > new Date().getFullYear() || dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== j) return "";
+    return y + "-" + ("0" + mo).slice(-2) + "-" + ("0" + j).slice(-2);
+  };
+  function dateAffichee(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || ""); }
   function jeuEnCours() { var d = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); return d >= "2026-12-08" && d <= "2026-12-31"; }
   var CP_IN = "width:100%;min-width:0;border:2px solid rgba(201,169,110,.3);border-radius:30px;padding:10px 12px;font-size:14px;font-family:'Lato',sans-serif;color:var(--brun);outline:none;box-sizing:border-box";
   function ligneParrainage(n) {
@@ -3153,6 +3171,12 @@ window.exhcPreselect = function(e){
       '<input type="email" id="cp-mail-' + n + '" class="cp-mail" aria-label="Adresse e-mail de la personne" placeholder="Adresse e-mail" autocomplete="off" style="' + CP_IN + '"></div>';
   }
   var cpN = 1;
+  function carteRoue() {
+    if (!jeuEnCours()) return "";
+    return '<div class="compte-card"><div class="compte-titre">🎡 La roue des cadeaux</div>' +
+      '<p style="font-size:13px;color:var(--brun);line-height:1.6;margin:0 0 12px">Tournez la roue pour découvrir votre cadeau. Jeu gratuit jusqu\'au 31 décembre, avec tirage au sort le 4 janvier 2027.</p>' +
+      '<a class="btn-p" href="roue-cadeaux.html" style="text-decoration:none;font-size:13px;padding:10px 22px">Je tourne la roue</a></div>';
+  }
   function carteParrainage() {
     cpN = 1;
     return '<div class="compte-card"><div class="compte-titre">🤝 Parrainage</div>' +
