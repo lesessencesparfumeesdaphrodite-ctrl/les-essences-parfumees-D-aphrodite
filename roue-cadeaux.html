@@ -125,6 +125,7 @@
       <canvas id="roue" width="360" height="360" role="img" aria-label="Roue des cadeaux : les cases restent secrètes jusqu'au résultat."></canvas>
     </div>
     <button type="button" id="tourner" disabled>Tourner la roue</button>
+    <p class="centre"><button type="button" id="passer" class="secondaire">Passer la roue et participer au tirage au sort</button></p>
     <p id="etat" role="status" aria-live="polite"></p>
   </section>
 
@@ -362,6 +363,15 @@
     bouton.textContent = 'Tourner la roue';
     aller($('s-roue'));
   }
+  var passe = false;
+  function passerLaRoue() {
+    if (enCours) { return; }
+    passe = true;
+    cacherTout();
+    if (tirage) { montrerFinal(); return; }
+    $('s-reglement').hidden = false;
+    aller($('s-reglement'));
+  }
   function montrerCadeauEtSuite() {
     cacherTout();
     remplirCadeau();
@@ -374,7 +384,7 @@
   function montrerFinal() {
     $('s-reglement').hidden = true;
     remplirCadeau();
-    $('s-cadeau').hidden = false;
+    $('s-cadeau').hidden = (passe && lot < 0);
     $('bloc-invit').hidden = invitRestantes <= 0;
     aller($('s-final'));
   }
@@ -549,6 +559,7 @@
   $('prov-reseau').addEventListener('change', majValider);
   validerBtn.addEventListener('click', valider);
   bouton.addEventListener('click', tourner);
+  $('passer').addEventListener('click', passerLaRoue);
   $('copier').addEventListener('click', copier);
   $('fermer').addEventListener('click', fermer);
   window.addEventListener('resize', function () { dessiner(rot); });

@@ -1811,15 +1811,14 @@ footer{background:var(--brun);color:rgba(253,250,247,.8);padding:55px 24px 26px}
         <p id="bc-vide" style="color:var(--terra);font-weight:700;text-align:center;margin:14px 0 4px">Votre commande est vide pour le moment.</p>
         <div id="exhc-liste-produits" style="display:flex;flex-direction:column;gap:6px"></div>
         <div id="exhc-total" style="display:none;margin-top:6px;text-align:right;font-size:13px;font-weight:700;color:var(--brun)"></div>
-        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1;min-width:140px"><label class="bc-l" for="exhc-prenom">Prénom *</label><input id="exhc-prenom" class="bc-in" type="text" autocomplete="given-name"/></div><div style="flex:1;min-width:140px"><label class="bc-l" for="exhc-nom">Nom *</label><input id="exhc-nom" class="bc-in" type="text" autocomplete="family-name"/></div></div>
+        <div id="exhc-ident" style="margin-top:8px"><div id="exhc-ident-non" style="background:rgba(201,169,110,.12);border:1px solid rgba(201,169,110,.4);border-radius:14px;padding:14px;text-align:center"><p style="margin:0 0 4px;font-weight:700;color:var(--brun);font-size:15px">Identifiez-vous pour commander</p><p style="margin:0 0 12px;font-size:12.5px;line-height:1.5;color:var(--gris)">Votre compte permet de cumuler vos points de fidélité et de suivre votre commande. Vos informations s'afficheront ensuite automatiquement ici.</p><div style="display:flex;gap:8px;flex-wrap:wrap"><button id="bc-connexion" type="button" class="btn-p" style="flex:1;min-width:140px;border:none;justify-content:center">Se connecter</button><button id="bc-compte" type="button" class="btn-s" style="flex:1;min-width:140px;border:none;justify-content:center">Créer un compte</button></div></div><div id="exhc-ident-oui" hidden><p id="exhc-ident-nom" style="margin:0 0 2px;font-weight:700;color:var(--brun);font-size:14px"></p><div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"><div style="flex:1;min-width:140px"><label class="bc-l" for="exhc-prenom">Prénom *</label><input id="exhc-prenom" class="bc-in" type="text" readonly autocomplete="given-name"/></div><div style="flex:1;min-width:140px"><label class="bc-l" for="exhc-nom">Nom *</label><input id="exhc-nom" class="bc-in" type="text" readonly autocomplete="family-name"/></div></div>
         <label class="bc-l" for="exhc-adresse">Adresse *</label><input id="exhc-adresse" class="bc-in" type="text" autocomplete="street-address"/>
         <label class="bc-l" for="exhc-complement">Complément d'adresse <span style="font-weight:400;font-style:italic;color:var(--gris)">(bâtiment, étage, digicode… facultatif)</span></label><input id="exhc-complement" class="bc-in" type="text" autocomplete="address-line2"/>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><div style="flex:0 0 130px"><label class="bc-l" for="exhc-cp">Code postal *</label><input id="exhc-cp" class="bc-in" type="text" autocomplete="postal-code"/></div><div style="flex:1;min-width:140px"><label class="bc-l" for="exhc-ville">Ville *</label><input id="exhc-ville" class="bc-in" type="text" autocomplete="address-level2"/></div></div>
-        <label class="bc-l" for="exhc-email">E-mail *</label><input id="exhc-email" class="bc-in" type="email" autocomplete="email"/>
+        <label class="bc-l" for="exhc-email">E-mail *</label><input id="exhc-email" class="bc-in" type="email" readonly autocomplete="email"/>
         <label class="bc-l" for="exhc-tel">Téléphone *</label><input id="exhc-tel" class="bc-in" type="tel" autocomplete="tel"/>
-        <label class="bc-l" for="exhc-naissance">Date de naissance * <span style="font-weight:400;font-style:italic;color:var(--gris)">(pour recevoir votre carte cadeau à l'occasion de votre anniversaire)</span></label><input id="exhc-naissance" class="bc-in" type="text" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="bday"/>
-        <button id="bc-compte" type="button" class="btn-s" style="border:none;margin-top:10px;width:100%;justify-content:center">👤 Créer mon compte</button>
-        <p id="bc-compte-t" style="font-size:11.5px;font-style:italic;color:var(--gris);line-height:1.5;margin:6px 0 0;text-align:center">Un compte est nécessaire pour envoyer votre commande : il vous permet de cumuler vos points de fidélité et de suivre votre commande. Vous avez déjà un compte ? Appuyez sur ce bouton, puis choisissez « Déjà cliente ».</p>
+        <label class="bc-l" for="exhc-naissance">Date de naissance * <span style="font-weight:400;font-style:italic;color:var(--gris)">(pour recevoir votre carte cadeau à l'occasion de votre anniversaire)</span></label><input id="exhc-naissance" class="bc-in" type="text" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" oninput="saisieDate(this)" onblur="saisieDate(this,true)" autocomplete="bday"/>
+        </div></div>
         <label class="bc-l" for="exhc-commande-notes">Message (facultatif)</label><textarea id="exhc-commande-notes" class="bc-in" rows="3" style="resize:vertical"></textarea>
         <span class="bc-l">Livraison souhaitée *</span><div id="exhc-livraison-choix" style="display:flex;gap:8px;flex-wrap:wrap"><label style="flex:1;min-width:140px;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid rgba(201,169,110,.3);border-radius:30px;padding:9px 10px;font-size:12.5px;color:var(--brun);cursor:pointer"><input type="radio" name="exhc-livraison" value="Remise en main propre" style="accent-color:var(--dore)" onchange="rafraichirListeCommande()" checked> Remise en main propre</label><label style="flex:1;min-width:140px;display:flex;align-items:center;justify-content:center;gap:6px;border:2px solid rgba(201,169,110,.3);border-radius:30px;padding:9px 10px;font-size:12.5px;color:var(--brun);cursor:pointer"><input type="radio" name="exhc-livraison" value="Point relais" style="accent-color:var(--dore)" onchange="rafraichirListeCommande()"> Point relais Chronopost (+6€)</label></div>
         <p style="font-size:11.5px;font-style:italic;color:var(--gris);line-height:1.5;margin:6px 0 0">📦 Pour EXHALESSENCE, la livraison en point relais se fait uniquement par Chronopost : le produit part directement du siège de la société, à Meung-sur-Loire (45). Mondial Relay et Relais Colis sont réservés aux créations en plâtre résine.</p>
@@ -2770,35 +2769,40 @@ window.rafraichirListeCommande = function(){
 };
 setInterval(function(){ try{ var ov = $('exh-commande-overlay'); if(ov && getComputedStyle(ov).display !== 'none') window.rafraichirListeCommande(); }catch(e){} }, 60000);
 
-/* date de naissance : on tape les chiffres, les / se mettent tout seuls (pas de calendrier) */
+/* date de naissance : même saisie partout (les / se mettent tout seuls, année sur 2 chiffres acceptée) */
 var nai = $('exhc-naissance');
-if(nai){
-  nai.addEventListener('input', function(){
-    var d = nai.value.replace(/\D/g, '').slice(0, 8), o = d.slice(0, 2);
-    if(d.length > 2) o += '/' + d.slice(2, 4);
-    if(d.length > 4) o += '/' + d.slice(4);
-    nai.value = o;
-  });
-}
 function naissanceOk(){
   if(!nai || !nai.value.trim()) return true;
-  var m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(nai.value.trim()); if(!m) return false;
-  var j = +m[1], mo = +m[2], y = +m[3], dt = new Date(y, mo - 1, j);
-  return y >= 1900 && y <= new Date().getFullYear() && dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === j;
+  return !!(window.dateIso && window.dateIso(nai.value));
 }
-/* bouton Se connecter / S'inscrire : ouvre la page Mon compte (la commande en cours est gardée), caché si déjà connectée */
-var bcCompte = $('bc-compte'), bcCompteT = $('bc-compte-t');
-function majCompte(){ var c = null; try{ c = getClient(); }catch(e){} if(bcCompte) bcCompte.style.display = c ? 'none' : 'inline-flex'; if(bcCompteT) bcCompteT.style.display = c ? 'none' : 'block'; }
-if(bcCompte){
-  bcCompte.addEventListener('click', function(){ toggleExhCommandeForm(); showPage('compte'); });
-  majCompte();
-  var _tg = window.toggleExhCommandeForm;
-  window.toggleExhCommandeForm = function(){ var r = _tg.apply(this, arguments); majCompte(); return r; };
+/* identification : Se connecter / Créer un compte (informations de la cliente affichées une fois connectée) */
+var bcCompte = $('bc-compte'), bcConnexion = $('bc-connexion');
+function isoVersFr(t){ var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(t || ''); return m ? m[3] + '/' + m[2] + '/' + m[1] : (t || ''); }
+function majCompte(){
+  var c = null; try{ c = getClient(); }catch(e){}
+  var non = $('exhc-ident-non'), oui = $('exhc-ident-oui');
+  if(non) non.hidden = !!c;
+  if(oui) oui.hidden = !c;
+  if(!c) return;
+  var nm = $('exhc-ident-nom'); if(nm) nm.textContent = '✅ Connectée : ' + (c.prenom || '') + ' ' + (c.nom || '');
+  var m = {'exhc-prenom':c.prenom,'exhc-nom':c.nom,'exhc-adresse':c.adresse,'exhc-complement':c.adresse2,'exhc-cp':c.cp,'exhc-ville':c.ville,'exhc-email':c.email,'exhc-tel':c.tel,'exhc-naissance':isoVersFr(c.dateNaissance)};
+  Object.keys(m).forEach(function(id){ var el = $(id); if(el && (id === 'exhc-prenom' || id === 'exhc-nom' || id === 'exhc-email' || !el.value)) el.value = m[id] || ''; });
 }
+function versCompte(inscription){
+  try{ localStorage.setItem('aph_retour_commande', '1'); }catch(e){}
+  toggleExhCommandeForm(); showPage('compte');
+  setTimeout(function(){ try{ if(inscription) window.afficherInscription(); else window.afficherConnexion(); }catch(e){} }, 60);
+}
+if(bcCompte) bcCompte.addEventListener('click', function(){ versCompte(true); });
+if(bcConnexion) bcConnexion.addEventListener('click', function(){ versCompte(false); });
+var _tg = window.toggleExhCommandeForm;
+window.toggleExhCommandeForm = function(){ var r = _tg.apply(this, arguments); majCompte(); return r; };
+majCompte();
 var _envoi = window.envoyerExhCommande;
 window.envoyerExhCommande = async function(){
   var mz = $('exhc-form-msg'), cl = null; try{ cl = getClient(); }catch(e){}
-  if(!cl){ if(mz){ mz.style.display = 'block'; mz.style.color = '#ff6b6b'; mz.textContent = 'Pour envoyer votre commande, créez d\'abord votre compte avec le bouton « Créer mon compte » ci-dessus (ou connectez-vous si vous en avez déjà un).'; } return; }
+  if(!cl){ if(mz){ mz.style.display = 'block'; mz.style.color = '#ff6b6b'; mz.textContent = 'Pour envoyer votre commande, identifiez-vous d\'abord avec le bouton « Se connecter » ou « Créer un compte » ci-dessus.'; } return; }
+  try{ if(nai && window.saisieDate) window.saisieDate(nai, true); }catch(e){}
   if(!nai || !nai.value.trim()){ if(mz){ mz.style.display = 'block'; mz.style.color = '#ff6b6b'; mz.textContent = 'Merci d\'indiquer votre date de naissance.'; } return; }
   if(!naissanceOk()){ var mm = $('exhc-form-msg'); if(mm){ mm.style.display = 'block'; mm.style.color = '#ff6b6b'; mm.textContent = 'Date de naissance : merci de l\'écrire sous la forme jour/mois/année, par exemple 24/10/1977.'; } return; }
   exhcLignesCommande = lignesOffre();
@@ -2987,6 +2991,7 @@ window.exhcPreselect = function(e){
     api("/inscription", { jeton: JETON || undefined, parrainJeton: lsGet("aph_parrain") || undefined, prenom: prenom, nom: nom, mail: mail, mdp: mdp, tel: v("c-tel"), adresse: v("c-adresse"), cp: v("c-cp"), ville: v("c-ville"), naissance: nais, accepte: pf.a, newsletter: pf.n, aucun: pf.x }, false).then(function (r) {
       if (!r.ok) { if (b) { b.disabled = false; b.textContent = "Créer mon compte"; } return dire(r.j.erreur || "Une erreur est survenue. Réessayez."); }
       lsSet("aph_parrain", null);
+      try { if (jeuEnCours()) lsSet("aph_roue_apres", "1"); } catch (x) {}
       var e = $("compte-contenu");
       if (e) e.innerHTML = '<div class="compte-card"><div class="compte-titre">📧 Vérifiez votre boîte e-mail</div><p style="font-size:14px;color:var(--brun-m);line-height:1.7;margin-bottom:14px">' + H(r.j.message || "Un e-mail de confirmation vient de vous être envoyé.") + '</p><p style="font-size:12px;color:var(--gris);margin-bottom:14px">Vous ne le trouvez pas ? Regardez dans vos courriers indésirables (spams).</p><button class="btn-p" onclick="afficherConnexion()" style="margin:0 auto">Se connecter</button></div>';
     });
@@ -3000,6 +3005,9 @@ window.exhcPreselect = function(e){
       lsSet("aph_token", r.j.token); setProf(r.j.profil); favFusion(r.j.profil);
       restaurerPanier(r.j.profil); essayerEnvoisEnAttente();
       toast("✅", "Connexion réussie !");
+      var retourCmd = lsGet("aph_retour_commande") === "1"; if (retourCmd) lsSet("aph_retour_commande", null);
+      try { if (lsGet("aph_roue_apres") === "1") { lsSet("aph_roue_apres", null); if (jeuEnCours()) { window.location.href = "roue-cadeaux.html"; return; } } } catch (x) {}
+      if (retourCmd) { try { showPage("exhalessence"); toggleExhCommandeForm(); return; } catch (x) {} }
       window.renderCompte();
     });
   };
