@@ -3076,12 +3076,12 @@ window.exhcPreselect = function(e){
     var z = $("suppr-zone"); if (!z) return;
     z.innerHTML = '<div role="alertdialog" aria-labelledby="suppr-titre" style="margin-top:14px;padding:16px;border:2px solid var(--terra);border-radius:12px;background:#FFF6F1">' +
       '<p id="suppr-titre" style="font-size:16px;font-weight:700;color:var(--terra);line-height:1.4;margin:0 0 10px">⚠️ Attention : la suppression de votre compte est définitive</p>' +
-      '<p style="font-size:15px;color:var(--brun);line-height:1.6;margin:0 0 10px">Si vous supprimez votre compte, vous perdrez <strong>tous vos points de fidélité cumulés à ce jour</strong>, votre carte de fidélité, vos bons et toutes vos informations.</p>' +
-      '<p style="font-size:15px;color:var(--brun);line-height:1.6;margin:0 0 12px"><strong>Vous ne pourrez jamais les retrouver, même si vous recréez un compte plus tard.</strong></p>' +
-      '<p style="font-size:13px;color:var(--brun-m);line-height:1.6;margin:0 0 8px">Pour confirmer, saisissez votre mot de passe :</p>' +
+      '<p style="font-size:15px;color:var(--brun);line-height:1.6;margin:0 0 10px">Votre compte, vos points de fidélité, l\'historique de vos commandes dans votre compte et votre panier enregistré seront supprimés. <strong>Cette action est définitive.</strong></p>' +
+      '<p style="font-size:15px;color:var(--brun);line-height:1.6;margin:0 0 12px"><strong>Vous perdrez tous vos points de fidélité cumulés à ce jour et vous ne pourrez jamais les retrouver, même si vous recréez un compte plus tard.</strong></p>' +
+      '<p style="font-size:14px;color:var(--brun-m);line-height:1.6;margin:0 0 8px">Saisissez votre mot de passe pour confirmer :</p>' +
       '<div class="form-field"><label for="suppr-mdp">Mot de passe</label><input id="suppr-mdp" type="password" autocomplete="current-password"/></div>' +
-      '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button type="button" class="btn-p" style="font-size:13px;padding:10px 20px" onclick="annulerSuppression()">Annuler, je garde mon compte</button>' +
-      '<button type="button" class="btn-s" style="font-size:13px;padding:10px 20px" onclick="confirmerSuppression()">Confirmer la suppression définitive</button></div>' +
+      '<div style="display:flex;gap:10px;margin-top:6px"><button type="button" class="btn-p" style="flex:1;justify-content:center;font-size:13px;padding:12px 10px" onclick="annulerSuppression()">Annuler</button>' +
+      '<button type="button" class="btn-s" style="flex:1;justify-content:center;font-size:13px;padding:12px 10px;line-height:1.3" onclick="confirmerSuppression()">Oui, supprimer définitivement mon compte</button></div>' +
       '<p id="suppr-msg" role="alert" aria-live="polite" style="font-size:13px;color:var(--terra);margin-top:8px;display:none"></p></div>';
   };
   window.annulerSuppression = function () { var z = $("suppr-zone"); if (z) z.innerHTML = ""; };
