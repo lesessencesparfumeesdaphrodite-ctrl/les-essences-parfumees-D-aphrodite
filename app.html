@@ -349,6 +349,7 @@ function bodySalon(o,i){
   +'<div class="champs"><div><label for="v-st-'+i+'">Statut</label><select id="v-st-'+i+'">'+STAT.map(function(s){return'<option'+(s===o.statut?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div><div><label for="v-su-'+i+'">N° de suivi</label><input id="v-su-'+i+'" type="text" value="'+esc(o.suivi)+'"></div></div>'
   +(o.note?'<div class="p">📝 '+esc(o.note)+'</div>':'')
   +'<button class="petit" onclick="saveV('+i+')">Enregistrer les corrections</button> <button class="petit sec2" type="button" onclick="imprimerBon('+i+')">🖨️ Imprimer ce bon / PDF</button>'
+  +' <button class="petit sec2" type="button" id="jp-'+i+'" onclick="imageBon('+i+')">🖼️ Enregistrer en JPEG</button>'
   +' <button class="petit sec2" type="button" id="ann-'+i+'" onclick="annulerV('+i+')">🗑️ Annuler cette vente</button>'
   +'<div class="envoi"><p>Envoyer le récapitulatif de la commande (enregistrez d\'abord vos corrections) :</p>'
   +(sms?'<a class="petit sec2" href="'+esc(sms)+'">SMS</a>':'')+(ml?'<a class="petit sec2" href="'+esc(ml)+'">E-mail</a>':'')+'<button class="petit sec2" type="button" onclick="copRec('+i+',this)">Copier le message</button>'
@@ -390,6 +391,64 @@ function imprimerMarche(k){var G=GR[k];if(!G)return;var idx=G.rows.slice().sort(
   var d=G.min&&G.min!==G.max?dfr(G.min)+' au '+dfr(G.max):dfr(G.max);
   lancerImpression(docRecap('Récapitulatif des ventes — '+(G.lieu||'Marché / salon'),'Lieu : '+(G.lieu||'non précisé')+' · Date : '+d,idx));}
 function imprimerBon(i){var o=all[i];if(!o)return;lancerImpression(docRecap('Bon de commande '+(o.numero||''),'Lieu : '+(lieuDe(o)||'non précisé')+' · Date : '+dfr(o.date),[i]));}
+/* ---- image JPEG du bon (à joindre à un SMS ou un mail) ---- */
+function imageBon(i){var o=all[i];if(!o)return;
+  var b=document.getElementById('jp-'+i),t0=b?b.textContent:'';
+  if(b)b.textContent='⏳ Création de l\'image…';
+  function fin(m){if(b){b.textContent=m;setTimeout(function(){b.textContent=t0;},4500);}}
+  var lg=new Image();
+  lg.onload=function(){dessinerBon(o,lg,fin);};
+  lg.onerror=function(){dessinerBon(o,null,fin);};
+  lg.src='logo.webp';
+}
+function dessinerBon(o,logo,fin){
+  try{
+    var W=1080,M=70,FS="Georgia,'Times New Roman',serif",FA="Arial,Helvetica,sans-serif";
+    var cv=document.createElement('canvas');cv.width=W;cv.height=3200;var x=cv.getContext('2d');
+    var lieu=lieuDe(o)||'',pay=payDe(o)||'',lignes=lignesProd(o),nom=nomComplet(o);
+    var tot=String(o.total==null?'':o.total).replace('.',',')+' €';
+    function coupe(t,max,f){x.font=f;var m=String(t).split(' '),l=[],c='';m.forEach(function(w){var u=c?c+' '+w:w;if(x.measureText(u).width>max&&c){l.push(c);c=w;}else{c=u;}});if(c)l.push(c);return l;}
+    x.fillStyle='#FFFDF9';x.fillRect(0,0,W,3200);
+    var y=70;
+    if(logo){x.save();x.beginPath();x.arc(W/2,y+65,65,0,Math.PI*2);x.closePath();x.clip();x.drawImage(logo,W/2-65,y,130,130);x.restore();
+      x.beginPath();x.arc(W/2,y+65,65,0,Math.PI*2);x.lineWidth=4;x.strokeStyle='#C9A96E';x.stroke();y+=150;}
+    x.textAlign='center';x.fillStyle='#9E5238';x.font='bold 40px '+FS;x.fillText('Les Essences Parfumées d\'Aphrodite',W/2,y+40);y+=64;
+    x.fillStyle='#5a4a3c';x.font='24px '+FA;x.fillText('69540 Irigny · SIRET 890 868 656 00012',W/2,y+24);y+=36;
+    x.fillText('06 22 41 84 63 · les.essences.parfumees.d.aphrodite@gmail.com',W/2,y+24);y+=48;
+    x.fillStyle='#C9A96E';x.fillRect(M,y,W-2*M,3);y+=40;
+    x.fillStyle='#2C1810';x.font='bold 50px '+FS;x.fillText('Facture',W/2,y+44);y+=72;
+    x.fillStyle='#5a4a3c';x.font='28px '+FA;x.fillText('Bon de commande '+(o.numero||''),W/2,y+28);y+=56;
+    x.textAlign='left';x.fillStyle='#2b2118';x.font='30px '+FA;
+    var infos=['Date : '+dfr(o.date)];if(lieu)infos.push('Lieu : '+lieu);infos.push('Client(e) : '+nom);
+    infos.forEach(function(t){coupe(t,W-2*M,'30px '+FA).forEach(function(l){x.fillText(l,M,y+30);y+=42;});});
+    y+=14;
+    x.fillStyle='#F3EADB';x.fillRect(M,y,W-2*M,56);x.strokeStyle='#cdbfa8';x.lineWidth=2;x.strokeRect(M,y,W-2*M,56);
+    x.fillStyle='#8A432C';x.font='bold 28px '+FA;x.fillText('Ce qui a été commandé',M+18,y+38);y+=56;
+    var y0=y;
+    if(!lignes.length)lignes=['—'];
+    lignes.forEach(function(t){var ls=coupe(t,W-2*M-36,'30px '+FA);x.fillStyle='#2b2118';x.font='30px '+FA;
+      ls.forEach(function(l,k){x.fillText(l,M+18,y+40+k*40);});y+=ls.length*40+22;
+      x.fillStyle='#e6dccb';x.fillRect(M,y-1,W-2*M,2);});
+    x.strokeStyle='#cdbfa8';x.lineWidth=2;x.strokeRect(M,y0,W-2*M,y-y0);
+    y+=34;
+    x.textAlign='right';x.fillStyle='#9E5238';x.font='bold 50px '+FS;x.fillText('Total : '+tot,W-M,y+46);y+=70;
+    if(pay){x.fillStyle='#5a4a3c';x.font='30px '+FA;x.fillText('Paiement : '+pay,W-M,y+30);y+=48;}
+    y+=26;
+    x.textAlign='center';x.fillStyle='#C9A96E';x.fillRect(M,y,W-2*M,3);y+=44;
+    x.fillStyle='#5a4a3c';x.font='italic 32px '+FS;x.fillText('Merci pour votre confiance 🤍',W/2,y+32);y+=58;
+    x.font='24px '+FA;x.fillText('www.lesessencesparfumeesdaphrodite.fr',W/2,y+24);y+=70;
+    var H=Math.ceil(y);
+    var out=document.createElement('canvas');out.width=W;out.height=H;var z=out.getContext('2d');
+    z.drawImage(cv,0,0,W,H,0,0,W,H);z.strokeStyle='#C9A96E';z.lineWidth=4;z.strokeRect(18,18,W-36,H-36);
+    var fic='Facture_'+nom.replace(/[^A-Za-z0-9À-ÿ]+/g,'_').replace(/^_+|_+$/g,'')+'_'+(o.date||'')+'.jpg';
+    out.toBlob(function(bl){
+      if(!bl){fin('⚠️ Image impossible');return;}
+      var u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=fic;document.body.appendChild(a);a.click();document.body.removeChild(a);
+      setTimeout(function(){URL.revokeObjectURL(u);},4000);
+      fin('✅ Image enregistrée (Téléchargements)');
+    },'image/jpeg',0.92);
+  }catch(e){fin('⚠️ Image impossible');}
+}
 var ajout=null;
 function ouvrirAjout(lieu,date){ajout={lieu:lieu||'',date:date||new Date().toISOString().slice(0,10)};dessiner();setTimeout(function(){var e=document.getElementById('aj-pr');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});}},50);}
 function fermerAjout(){ajout=null;dessiner();}
