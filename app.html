@@ -396,58 +396,151 @@ function imageBon(i){var o=all[i];if(!o)return;
   var b=document.getElementById('jp-'+i),t0=b?b.textContent:'';
   if(b)b.textContent='⏳ Création de l\'image…';
   function fin(m){if(b){b.textContent=m;setTimeout(function(){b.textContent=t0;},4500);}}
-  var lg=new Image();
-  lg.onload=function(){dessinerBon(o,lg,fin);};
-  lg.onerror=function(){dessinerBon(o,null,fin);};
-  lg.src='logo.webp';
+  var lg=null,cl=null,pret=0;
+  function go(){pret++;if(pret<2)return;dessinerBon(o,lg,cl,fin);}
+  var im=new Image();
+  im.onload=function(){lg=im;go();};
+  im.onerror=function(){lg=null;go();};
+  im.src='logo.webp';
+  post('/app/clients').then(function(r){
+    if(r&&r.ok&&r.j&&r.j.clients){
+      var L=r.j.clients;
+      for(var n=0;n<L.length;n++){if(o.cid&&L[n].id===o.cid){cl=L[n];break;}}
+      if(!cl){var nm=String(o.nom||'').trim().toLowerCase();if(nm){for(var m=0;m<L.length;m++){if(String(L[m].nom||'').trim().toLowerCase()===nm){cl=L[m];break;}}}}
+    }
+    go();
+  },function(){go();});
 }
-function dessinerBon(o,logo,fin){
+function lignesFacture(o){
+  var res=[];
+  String(o.produits||'').split(/\n|<br\s*\/?>/).forEach(function(x){
+    x=x.replace(/\s—\s(✔ Remis|⏳ À COMMANDER)\s*$/,'').trim();if(!x)return;
+    var m=/^(.*)\s—\s([\d.,]+)\s*€\s*$/.exec(x),nom=x,pu=0,q=1;
+    if(m){
+      pu=parseFloat(m[2].replace(',','.'))||0;var g=m[1].trim(),a=/^(\d+)\s*[×x]\s*(.*)$/.exec(g);
+      if(a){q=parseInt(a[1],10)||1;nom=a[2].trim();}
+      else{var c=/^(.*?)\s*[×x]\s*(.*)$/.exec(g);nom=c?((c[1]+' '+c[2]).trim()):g;}
+    }
+    res.push({prod:nom,qte:q,pu:pu,total:Math.round(pu*q*100)/100});
+  });
+  return res;
+}
+function dessinerBon(o,logo,cl,fin){
   try{
-    var W=1080,M=70,FS="Georgia,'Times New Roman',serif",FA="Arial,Helvetica,sans-serif";
-    var cv=document.createElement('canvas');cv.width=W;cv.height=3200;var x=cv.getContext('2d');
-    var lieu=lieuDe(o)||'',pay=payDe(o)||'',lignes=lignesProd(o),nom=nomComplet(o);
-    var tot=String(o.total==null?'':o.total).replace('.',',')+' €';
-    function coupe(t,max,f){x.font=f;var m=String(t).split(' '),l=[],c='';m.forEach(function(w){var u=c?c+' '+w:w;if(x.measureText(u).width>max&&c){l.push(c);c=w;}else{c=u;}});if(c)l.push(c);return l;}
-    x.fillStyle='#FFFDF9';x.fillRect(0,0,W,3200);
-    var y=70;
-    if(logo){x.save();x.beginPath();x.arc(W/2,y+65,65,0,Math.PI*2);x.closePath();x.clip();x.drawImage(logo,W/2-65,y,130,130);x.restore();
-      x.beginPath();x.arc(W/2,y+65,65,0,Math.PI*2);x.lineWidth=4;x.strokeStyle='#C9A96E';x.stroke();y+=150;}
-    x.textAlign='center';x.fillStyle='#9E5238';x.font='bold 40px '+FS;x.fillText('Les Essences Parfumées d\'Aphrodite',W/2,y+40);y+=64;
-    x.fillStyle='#5a4a3c';x.font='24px '+FA;x.fillText('69540 Irigny · SIRET 890 868 656 00012',W/2,y+24);y+=36;
-    x.fillText('06 22 41 84 63 · les.essences.parfumees.d.aphrodite@gmail.com',W/2,y+24);y+=48;
-    x.fillStyle='#C9A96E';x.fillRect(M,y,W-2*M,3);y+=40;
-    x.fillStyle='#2C1810';x.font='bold 50px '+FS;x.fillText('Facture',W/2,y+44);y+=72;
-    x.fillStyle='#5a4a3c';x.font='28px '+FA;x.fillText('Bon de commande '+(o.numero||''),W/2,y+28);y+=56;
-    x.textAlign='left';x.fillStyle='#2b2118';x.font='30px '+FA;
-    var infos=['Date : '+dfr(o.date)];if(lieu)infos.push('Lieu : '+lieu);infos.push('Client(e) : '+nom);
-    infos.forEach(function(t){coupe(t,W-2*M,'30px '+FA).forEach(function(l){x.fillText(l,M,y+30);y+=42;});});
-    y+=14;
-    x.fillStyle='#F3EADB';x.fillRect(M,y,W-2*M,56);x.strokeStyle='#cdbfa8';x.lineWidth=2;x.strokeRect(M,y,W-2*M,56);
-    x.fillStyle='#8A432C';x.font='bold 28px '+FA;x.fillText('Ce qui a été commandé',M+18,y+38);y+=56;
-    var y0=y;
-    if(!lignes.length)lignes=['—'];
-    lignes.forEach(function(t){var ls=coupe(t,W-2*M-36,'30px '+FA);x.fillStyle='#2b2118';x.font='30px '+FA;
-      ls.forEach(function(l,k){x.fillText(l,M+18,y+40+k*40);});y+=ls.length*40+22;
-      x.fillStyle='#e6dccb';x.fillRect(M,y-1,W-2*M,2);});
-    x.strokeStyle='#cdbfa8';x.lineWidth=2;x.strokeRect(M,y0,W-2*M,y-y0);
-    y+=34;
-    x.textAlign='right';x.fillStyle='#9E5238';x.font='bold 50px '+FS;x.fillText('Total : '+tot,W-M,y+46);y+=70;
-    if(pay){x.fillStyle='#5a4a3c';x.font='30px '+FA;x.fillText('Paiement : '+pay,W-M,y+30);y+=48;}
-    y+=26;
-    x.textAlign='center';x.fillStyle='#C9A96E';x.fillRect(M,y,W-2*M,3);y+=44;
-    x.fillStyle='#5a4a3c';x.font='italic 32px '+FS;x.fillText('Merci pour votre confiance 🤍',W/2,y+32);y+=58;
-    x.font='24px '+FA;x.fillText('www.lesessencesparfumeesdaphrodite.fr',W/2,y+24);y+=70;
-    var H=Math.ceil(y);
-    var out=document.createElement('canvas');out.width=W;out.height=H;var z=out.getContext('2d');
-    z.drawImage(cv,0,0,W,H,0,0,W,H);z.strokeStyle='#C9A96E';z.lineWidth=4;z.strokeRect(18,18,W-36,H-36);
-    var fic='Facture_'+nom.replace(/[^A-Za-z0-9À-ÿ]+/g,'_').replace(/^_+|_+$/g,'')+'_'+(o.date||'')+'.jpg';
-    out.toBlob(function(bl){
+    var W=800,F='Helvetica, Arial, sans-serif';
+    function e2(n){return (Math.round(n*100)/100).toFixed(2).replace('.',',')+' €';}
+    var pn=scinder(o.nom),prenom=pn[0]||'',nomF=pn[1]||'';
+    var nomC=(prenom+' '+nomF.toUpperCase()).trim()||'Client(e) de passage';
+    var tel=(cl&&cl.tel)||o.tel||'',mail=o.mail||o.mailC||(cl&&cl.mail)||'';
+    var adr=cl?((cl.adresse||'')+(cl.compl?' '+cl.compl:'')).trim():'',ville=cl?((cl.cp||'')+' '+(cl.ville||'')).trim():'';
+    var lines=lignesFacture(o),sous=0;lines.forEach(function(l){sous+=l.total;});sous=Math.round(sous*100)/100;
+    var port=+o.port>0?+o.port:0,ttc=+o.total||0,remise=Math.max(0,Math.round((sous+port-ttc)*100)/100);
+    var lieu=lieuDe(o)||'',pay=payDe(o)||'à convenir';
+    var liv=o.mode||(/Remis sur le marché/.test(o.note||'')?'Remis sur le marché':'');
+    var fid=[];if(cl&&typeof cl.points==='number'){var pts=Math.floor(Math.max(0,ttc-port));fid.push('Points gagnés avec cette commande : '+pts);fid.push('Solde de vos points de fidélité : '+cl.points+' point'+(cl.points>1?'s':''));}
+    var bloc=[];if(cl&&cl.num)bloc.push({t:'N° client : '+cl.num,b:false});bloc.push({t:nomC,b:true});if(adr)bloc.push({t:adr,b:false});if(ville)bloc.push({t:ville,b:false});if(tel)bloc.push({t:'Tél : '+tel,b:false});if(mail)bloc.push({t:'Email : '+mail,b:false});
+    function dessin(ctx){
+      var mx=50,tableW=W-mx*2,tableRight=mx+tableW;
+      var dark='#3D2B2E',gold='#B8860B',soft='#5A3F44',softer='#8A7570',line='#C8B4A5',fillHdr='#FBF6EE';
+      ctx.textBaseline='alphabetic';
+      var half=tableW/2,gutter=30,lColX=mx,rColX=mx+half+gutter/2,rColW=half-gutter/2,rColCenter=rColX+rColW/2,rColRight=mx+tableW;
+      ctx.textAlign='center';ctx.fillStyle=dark;ctx.font='bold 34px '+F;ctx.fillText('FACTURE',W/2,58);
+      var yLogoTop=84,logoSize=66;
+      if(logo){try{ctx.drawImage(logo,lColX,yLogoTop,logoSize,logoSize);}catch(er){}}
+      var labelY=yLogoTop+logoSize/2+6;
+      ctx.textAlign='center';ctx.fillStyle=gold;ctx.font='bold 16px '+F;
+      var labelW=ctx.measureText('CLIENT(E)').width;ctx.fillText('CLIENT(E)',rColCenter,labelY);
+      ctx.strokeStyle=gold;ctx.lineWidth=1.8;
+      ctx.beginPath();ctx.moveTo(rColX,labelY-6);ctx.lineTo(rColCenter-labelW/2-10,labelY-6);ctx.stroke();
+      ctx.beginPath();ctx.moveTo(rColCenter+labelW/2+10,labelY-6);ctx.lineTo(rColRight,labelY-6);ctx.stroke();
+      var row2Y=yLogoTop+logoSize+30;
+      ctx.textAlign='left';ctx.fillStyle=dark;ctx.font='bold 19px '+F;ctx.fillText("Les Essences Parfumées d'Aphrodite",lColX,row2Y);
+      var yL=row2Y+26;
+      ctx.fillStyle=gold;ctx.font='italic 19px '+F;ctx.fillText('Zulay MARQUES',lColX,yL);yL+=22;
+      ctx.fillStyle=soft;ctx.font='15px '+F;
+      ctx.fillText('Créatrice fait main en plâtre résine',lColX,yL);yL+=19;
+      ctx.fillText('& Conseillère indépendante EXHALESSENCE',lColX,yL);yL+=23;
+      ctx.fillStyle=dark;ctx.font='14.5px '+F;
+      ctx.fillText('69540 Irigny',lColX,yL);yL+=19;
+      ctx.fillText('Tél : 06 22 41 84 63',lColX,yL);yL+=19;
+      ctx.fillText('Email : contact@lesessencesparfumeesdaphrodite.fr',lColX,yL);yL+=19;
+      ctx.fillText('Site : www.lesessencesparfumeesdaphrodite.fr',lColX,yL);yL+=19;
+      ctx.fillText('SIRET : 890 868 656 00012',lColX,yL);yL+=19;
+      var yR=row2Y;ctx.textAlign='center';ctx.fillStyle=dark;
+      bloc.forEach(function(L){ctx.font=(L.b?'bold 20px ':'18px ')+F;ctx.fillText(L.t,rColCenter,yR);yR+=L.b?26:22;});
+      var y=Math.max(yL,yR)+28;
+      ctx.textAlign='left';ctx.strokeStyle=gold;ctx.lineWidth=2.5;
+      ctx.beginPath();ctx.moveTo(mx,y);ctx.lineTo(tableRight,y);ctx.stroke();y+=36;
+      ctx.textAlign='left';ctx.fillStyle=softer;ctx.font='17px '+F;
+      ctx.fillText('Date de commande : '+dfr(o.date),mx,y);
+      if(lieu){ctx.textAlign='right';ctx.fillText('Lieu : '+lieu,tableRight,y);ctx.textAlign='left';}
+      y+=36;
+      var colW=[tableW*0.45,tableW*0.15,tableW*0.18,tableW*0.22];
+      var colX=[mx,mx+colW[0],mx+colW[0]+colW[1],mx+colW[0]+colW[1]+colW[2]];
+      var headH=46,rowH=44;
+      function drawRow(yTop,h,fill){
+        if(fill){ctx.fillStyle=fill;ctx.fillRect(mx,yTop,tableW,h);}
+        ctx.strokeStyle=line;ctx.lineWidth=1.3;ctx.strokeRect(mx,yTop,tableW,h);
+        var cx=mx;colW.forEach(function(w){cx+=w;if(cx<tableRight){ctx.beginPath();ctx.moveTo(cx,yTop);ctx.lineTo(cx,yTop+h);ctx.stroke();}});
+      }
+      drawRow(y,headH,fillHdr);
+      ctx.fillStyle=dark;ctx.font='bold 19px '+F;
+      ctx.textAlign='left';ctx.fillText('Désignation',colX[0]+16,y+29);
+      ctx.textAlign='center';ctx.fillText('Quantité',colX[1]+colW[1]/2,y+29);
+      ctx.fillText('Prix U.',colX[2]+colW[2]/2,y+29);
+      ctx.textAlign='right';ctx.fillText('Prix total',colX[3]+colW[3]-16,y+29);
+      y+=headH;
+      ctx.font='19px '+F;
+      lines.forEach(function(l){
+        drawRow(y,rowH);ctx.fillStyle=dark;
+        ctx.textAlign='left';var tx=String(l.prod).slice(0,60),fs=19;ctx.font=fs+'px '+F;while(fs>12&&ctx.measureText(tx).width>colW[0]-26){fs--;ctx.font=fs+'px '+F;}ctx.fillText(tx,colX[0]+16,y+28);ctx.font='19px '+F;
+        ctx.textAlign='center';ctx.fillText(String(l.qte),colX[1]+colW[1]/2,y+28);
+        ctx.fillText(e2(l.pu),colX[2]+colW[2]/2,y+28);
+        ctx.textAlign='right';ctx.fillText(e2(l.total),colX[3]+colW[3]-16,y+28);
+        y+=rowH;
+      });
+      var totLabelW=colW[1]+colW[2],totValW=colW[3],totRowH=44;
+      var totRows=[['Total',e2(sous),false],['Remise',remise>0?'-'+e2(remise):e2(0),false],['Frais de port',e2(port),false],['Total TTC',e2(ttc),true]];
+      totRows.forEach(function(r){
+        if(r[2]){ctx.fillStyle=fillHdr;ctx.fillRect(colX[1],y,totLabelW+totValW,totRowH);}
+        ctx.strokeStyle=line;ctx.lineWidth=1.3;
+        ctx.strokeRect(colX[1],y,totLabelW,totRowH);ctx.strokeRect(colX[1]+totLabelW,y,totValW,totRowH);
+        ctx.fillStyle=dark;ctx.font=(r[2]?'bold 22px ':'19px ')+F;
+        ctx.textAlign='left';ctx.fillText(r[0],colX[1]+16,y+28);
+        ctx.textAlign='right';ctx.fillText(r[1],tableRight-16,y+28);
+        y+=totRowH;
+      });
+      y+=30;
+      ctx.textAlign='left';ctx.fillStyle=dark;ctx.font='19px '+F;
+      ctx.fillText('Règlement : '+pay,mx,y);y+=28;
+      if(liv){ctx.fillText('Mode de livraison : '+liv,mx,y);y+=28;}
+      if(fid.length){
+        y+=10;ctx.fillStyle=gold;ctx.font='bold 19px '+F;ctx.fillText('Programme de fidélité',mx,y);y+=28;
+        ctx.fillStyle=dark;ctx.font='19px '+F;
+        fid.forEach(function(t){ctx.fillText(t,mx,y);y+=28;});
+      }
+      y+=20;
+      ctx.fillStyle=soft;ctx.font='italic 17px '+F;
+      ctx.fillText('Facture envoyée le '+dfr(new Date().toISOString().slice(0,10)),mx,y);y+=24;
+      ctx.fillText('Merci pour votre confiance,',mx,y);y+=24;
+      ctx.fillText("Zulay — Les Essences Parfumées d'Aphrodite",mx,y);
+      y+=40;
+      return y;
+    }
+    var pr=document.createElement('canvas');pr.width=W;pr.height=3000;
+    var fy=dessin(pr.getContext('2d'));
+    var cv=document.createElement('canvas');cv.width=W;cv.height=Math.ceil(fy)+20;
+    var x=cv.getContext('2d');x.fillStyle='#FFFDF9';x.fillRect(0,0,cv.width,cv.height);dessin(x);
+    cv.toBlob(function(bl){
       if(!bl){fin('⚠️ Image impossible');return;}
-      var u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download=fic;document.body.appendChild(a);a.click();document.body.removeChild(a);
+      var u=URL.createObjectURL(bl),a=document.createElement('a');
+      var nf=((prenom+'_'+nomF).replace(/[^\wÀ-ÿ-]+/g,'_').replace(/^_+|_+$/g,''))||'vente';
+      a.href=u;a.download='Facture_'+nf+'_'+(o.date||'')+'.jpg';
+      document.body.appendChild(a);a.click();document.body.removeChild(a);
       setTimeout(function(){URL.revokeObjectURL(u);},4000);
       fin('✅ Image enregistrée (Téléchargements)');
     },'image/jpeg',0.92);
-  }catch(e){fin('⚠️ Image impossible');}
+  }catch(er){fin('⚠️ Image impossible');}
 }
 var ajout=null;
 function ouvrirAjout(lieu,date){ajout={lieu:lieu||'',date:date||new Date().toISOString().slice(0,10)};dessiner();setTimeout(function(){var e=document.getElementById('aj-pr');if(e){e.scrollIntoView({behavior:'smooth',block:'center'});}},50);}
