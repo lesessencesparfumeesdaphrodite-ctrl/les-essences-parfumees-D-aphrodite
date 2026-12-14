@@ -351,7 +351,8 @@ function bodySalon(o,i){
   +(o.note?'<div class="p">📝 '+esc(o.note)+'</div>':'')
   +'<button class="petit" onclick="saveV('+i+')">Enregistrer les corrections</button> <button class="petit sec2" type="button" onclick="imprimerBon('+i+')">🖨️ Imprimer ce bon / PDF</button>'
   +' <button class="petit sec2" type="button" id="jp-'+i+'" onclick="imageBon('+i+')">🖼️ Enregistrer en JPEG</button>'
-  +' <button class="petit sec2" type="button" id="ann-'+i+'" onclick="annulerV('+i+')">🗑️ Annuler cette vente</button>'
+  +' <button class="petit sec2" type="button" id="ct-'+i+'" onclick="contactBon('+i+')">📇 Ajouter à mes contacts</button>'
+ +' <button class="petit sec2" type="button" id="ann-'+i+'" onclick="annulerV('+i+')">🗑️ Annuler cette vente</button>'
   +'<div class="envoi"><p>Envoyer le récapitulatif de la commande (enregistrez d\'abord vos corrections) :</p>'
   +(sms?'<a class="petit sec2" href="'+esc(sms)+'">SMS</a>':'')+(ml?'<a class="petit sec2" href="'+esc(ml)+'">E-mail</a>':'')+'<button class="petit sec2" type="button" onclick="copRec('+i+',this)">Copier le message</button>'
   +(sms||ml?'':'<p>Pas de téléphone ni d\'e-mail : ajoutez-les ci-dessus pour envoyer directement.</p>')+'</div></div>';
@@ -393,6 +394,20 @@ function imprimerMarche(k){var G=GR[k];if(!G)return;var idx=G.rows.slice().sort(
   lancerImpression(docRecap('Récapitulatif des ventes — '+(G.lieu||'Marché / salon'),'Lieu : '+(G.lieu||'non précisé')+' · Date : '+d,idx));}
 function imprimerBon(i){var o=all[i];if(!o)return;lancerImpression(docRecap('Bon de commande '+(o.numero||''),'Lieu : '+(lieuDe(o)||'non précisé')+' · Date : '+dfr(o.date),[i]));}
 /* ---- image JPEG du bon (à joindre à un SMS ou un mail) ---- */
+function contactBon(i){var o=all[i];if(!o)return;
+  var g2=function(id){var e=document.getElementById(id);return e?e.value.trim():'';};
+  var pr=g2('v-pr-'+i),no=g2('v-no-'+i),te=g2('v-te-'+i).replace(/\s/g,''),ma=g2('v-ma-'+i),li=g2('v-li-'+i),da=g2('v-da-'+i);
+  var b=document.getElementById('ct-'+i),t0=b?b.textContent:'';
+  if(!pr&&!no){if(b){b.textContent='⚠️ Nom manquant';setTimeout(function(){b.textContent=t0;},3500);}return;}
+  var ve=function(x){return String(x||'').replace(/\\/g,'\\\\').replace(/;/g,'\\;').replace(/,/g,'\\,').replace(/\n/g,'\\n');};
+  var nt=[];if(li)nt.push('Rencontrée : '+li);if(da)nt.push('Dernière commande : '+dfr(da));if(o.numero)nt.push('Bon n° '+o.numero);nt.push('Les Essences Parfumées d\'Aphrodite');
+  var L=['BEGIN:VCARD','VERSION:3.0','N:'+ve(no)+';'+ve(pr)+';;;','FN:'+ve((pr+' '+no).trim())];
+  if(te)L.push('TEL;TYPE=CELL:'+te);if(ma)L.push('EMAIL;TYPE=INTERNET:'+ve(ma));
+  L.push('NOTE:'+ve(nt.join(' · ')));L.push('END:VCARD');
+  try{var bl=new Blob([L.join('\r\n')+'\r\n'],{type:'text/vcard;charset=utf-8'});var u=URL.createObjectURL(bl);var a=document.createElement('a');a.href=u;a.download=((pr+'_'+no).replace(/[^\wÀ-ÿ-]+/g,'_')||'contact')+'.vcf';document.body.appendChild(a);a.click();document.body.removeChild(a);setTimeout(function(){URL.revokeObjectURL(u);},4000);
+    if(b){b.textContent='✅ Fichier contact téléchargé : ouvrez-le';setTimeout(function(){b.textContent=t0;},5000);}}
+  catch(e){if(b){b.textContent='⚠️ Impossible';setTimeout(function(){b.textContent=t0;},3500);}}
+}
 function imageBon(i){var o=all[i];if(!o)return;
   var b=document.getElementById('jp-'+i),t0=b?b.textContent:'';
   if(b)b.textContent='⏳ Création de l\'image…';
