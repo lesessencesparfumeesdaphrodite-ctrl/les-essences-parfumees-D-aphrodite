@@ -645,9 +645,13 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
       <div class="totals-box">
         <div class="trow"><span>Total de la commande</span><b id="totCommande">0,00 €</b></div>
+        <div class="trow"><span>Promotion Exhalessence</span><select id="f-promomode" onchange="calcTotals()" aria-label="Promotion Exhalessence" style="max-width:62%"><option value="auto">Automatique (selon la date)</option><option value="noel">3e à -50 % · 6e offert</option><option value="bf">Black Friday : 2e à -50 %</option><option value="none">Aucune promotion</option></select></div>
         <div class="promo-hint" id="promoHint"></div>
         <div class="trow" id="promoRow" style="display:none"><span>🎁 Remise promotion (3/6)</span><b id="totPromo" style="color:var(--gold)">0,00 €</b></div>
         <div class="trow"><span>Remise / bon fidélité</span><input type="number" id="f-remise" value="0" step="0.5" oninput="calcTotals(true)"> €</div>
+        <div class="trow"><span>Réduction libre</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="f-redval" value="" min="0" step="0.5" placeholder="0" oninput="calcTotals()" style="width:90px"><select id="f-redunit" onchange="calcTotals()" aria-label="Unité de la réduction"><option value="eur">€</option><option value="pct">%</option></select></span></div>
+        <div class="promo-hint" id="redHint" style="display:none"></div>
+        <div class="trow"><span>🎁 Cadeau offert</span><input type="text" id="f-cadeau" placeholder="Ex : bandeau cheveux" style="width:60%;text-align:left"></div>
         <div class="trow"><span>Frais de port</span><input type="number" id="f-port" value="0" step="0.5" oninput="calcTotals(true)"> €</div>
         <div class="liv-box">
           <p class="section-label" style="margin:10px 0 6px">Livraison</p>
@@ -860,6 +864,10 @@ function onPayChange(){
 
 let remiseAuto = false;
 function promoMode(){
+  const pm = (document.getElementById('f-promomode') || {}).value;
+  if(pm === 'noel') return 'noel';
+  if(pm === 'bf') return 'bf';
+  if(pm === 'none') return '';
   // Offres EXHALESSENCE : Black Friday le 27/11/2026 ; offre de Noël du 15/11 au 31/12/2026
   const d = (document.getElementById('f-date') || {}).value || new Date().toISOString().slice(0,10);
   if(d === '2026-11-27') return 'bf';
@@ -932,9 +940,16 @@ function calcTotals(manualRemise){
   }
   const remise = parseFloat(document.getElementById('f-remise').value) || 0;
   const port = parseFloat(document.getElementById('f-port').value) || 0;
-  const finalTotal = total - promoDiscount - remise + port;
+  const rv = Math.max(0, parseFloat((document.getElementById('f-redval') || {}).value) || 0);
+  const ru = (document.getElementById('f-redunit') || {}).value;
+  const baseRed = Math.max(0, total - promoDiscount - remise);
+  let redLibre = ru === 'pct' ? (baseRed * Math.min(100, rv)) / 100 : Math.min(baseRed, rv);
+  redLibre = Math.round(redLibre * 100) / 100;
+  const rh = document.getElementById('redHint');
+  if(rh){ if(redLibre > 0){ rh.style.display = 'block'; rh.textContent = 'Réduction appliquée : -' + eur(redLibre) + (ru === 'pct' ? ' (' + rv + ' %)' : ''); } else rh.style.display = 'none'; }
+  const finalTotal = total - promoDiscount - remise - redLibre + port;
   document.getElementById('totFinal').textContent = eur(finalTotal);
-  return {total, promoDiscount, remise, port, finalTotal};
+  return {total, promoDiscount, remise: Math.round((remise + redLibre) * 100) / 100, port, finalTotal};
 }
 // track manual edits to remise separately from auto-calc triggers
 document.addEventListener('DOMContentLoaded', ()=>{
@@ -971,6 +986,8 @@ async function submitForm(){
   if(!validate()){ showToast("Vérifiez l'adresse e-mail (ou laissez la case vide)."); return; }
   const lines = getLines();
   if(lines.length === 0){ showToast('Ajoutez au moins un produit à la commande'); return; }
+  const cadeauTxt = ((document.getElementById('f-cadeau') || {}).value || '').trim();
+  if(cadeauTxt) lines.push({prod: '🎁 Cadeau offert : ' + cadeauTxt, pu: 0, qte: 1, promo: false, remis: true, acommander: false, total: 0});
 
   if(lines.some(l=>l.acommander) && livValue() === 'marche'){ showToast('Des articles sont « À commander » : choisissez Remise en main propre ou À expédier'); return; }
   if(livValue() === 'expedier'){
@@ -1537,6 +1554,9 @@ function resetForm(){
   document.getElementById('linesBox').querySelectorAll('.line-row').forEach(r=>r.remove());
   document.getElementById('f-remise').value = 0;
   document.getElementById('f-port').value = 0;
+  if(document.getElementById('f-redval')) document.getElementById('f-redval').value = '';
+  if(document.getElementById('f-redunit')) document.getElementById('f-redunit').value = 'eur';
+  if(document.getElementById('f-cadeau')) document.getElementById('f-cadeau').value = '';
   document.querySelectorAll('input[name=liv]').forEach(r=>r.checked = (r.value === 'marche'));
   document.getElementById('f-relais').value = '';
   onLivChange();
