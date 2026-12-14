@@ -581,6 +581,21 @@ function renommer(k){var G=GR[k];if(!G)return;var v=g('rn-'+k).trim();if(!v)retu
   G.rows.reduce(function(p,i){return p.then(function(){return post('/app/vente-maj',{id:all[i].id,lieu:v}).then(function(r){if(r.ok)n++;else bad++;});});},Promise.resolve()).then(function(){msgC=bad?'⚠️ '+n+' vente(s) changée(s), '+bad+' erreur(s).':'✅ Marché renommé ('+n+' vente'+(n>1?'s':'')+').';chargerCmd();});}
 var GR={};
 var MM=['Janvier','Février','Mars','Avril','Mai','Juin','Juillet','Août','Septembre','Octobre','Novembre','Décembre'];
+function blocAC(rows){
+  var CRE=/(^|[^A-Za-zÀ-ÿ])(brut|marbr[ée]|terrazzo|uni|bicolore|duo|couleur)(?![A-Za-zÀ-ÿ])/i,main=[],env=[];
+  rows.forEach(function(i){var o=all[i],L=[];
+    String(o.produits||'').split('\n').forEach(function(x){
+      if(!/À COMMANDER\s*$/.test(x))return;
+      var p=x.split(' — ')[0].trim();
+      if(!p||CRE.test(p))return;
+      L.push(p);});
+    if(!L.length)return;
+    var m=String(o.mode||'')+' '+String(o.relais||''),ligne={nom:nomAff(o.nom||o.mail),L:L};
+    if(/main propre/i.test(m)||(!o.relais&&!/relais|domicile|exp[ée]di|livraison/i.test(m)))main.push(ligne);else env.push(ligne);});
+  if(!main.length&&!env.length)return '';
+  function liste(t,a){return a.length?'<div style="padding:6px 12px"><b style="font-size:13.5px">'+t+'</b>'+a.map(function(c){return '<div style="font-size:14px;margin-top:3px"><b>'+esc(c.nom)+'</b> : '+esc(c.L.join(', '))+'</div>';}).join('')+'</div>':'';}
+  return '<div class="vh"><b>À commander</b></div>'+liste('À remettre en main propre à Irigny',main)+liste('À envoyer à la cliente',env);
+}
 function dessiner(){
   var h='',an='',mo='',n={},items=[],grp={};GR={};
   all.forEach(function(o,i){
@@ -605,6 +620,7 @@ function dessiner(){
     h+='<div class="vente"><div class="vh"><b>Vente — '+esc(it.lieu||'Marché / salon')+'</b><small>'+esc(dates)+' · '+it.rows.length+' vente'+(it.rows.length>1?'s':'')+'</small></div>'
       +'<div class="vr">'+it.rows.map(function(i){return ligne(all[i],i);}).join('')+'</div>'
       +'<div class="envoi" style="padding:8px 12px;margin:0"><label for="rn-'+it.key+'" style="font-size:12.5px">Changer le nom du marché (pour toutes ces ventes)</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><input id="rn-'+it.key+'" type="text" value="'+esc(it.lieu)+'" style="flex:1 1 180px;padding:9px;border:1.5px solid rgba(201,169,110,.7);border-radius:12px;font-size:15px"><button class="petit" onclick="renommer(\''+it.key+'\')">Renommer</button></div><button class="petit" style="margin-top:8px" onclick="imprimerMarche(\''+it.key+'\')">🖨️ Récapitulatif du marché (imprimer / PDF)</button> <button class="petit sec2" style="margin-top:8px" onclick="ouvrirAjout(GR[\''+it.key+'\'].lieu,GR[\''+it.key+'\'].max)">➕ Ajouter une vente à ce marché</button></div>'
+      +blocAC(it.rows)
       +'<div class="vh"><b>Total</b><b>'+eu(Math.round(tot*100)/100)+'</b></div><div class="vpay">'+chips+'</div></div>';
   });
   document.getElementById('liste').innerHTML='<h2 class="titre-g">Commandes</h2><button class="petit" onclick="ouvrirAjout()">➕ Ajouter une vente</button>'+formAjout()+(msgC?'<p class="msg" role="status">'+esc(msgC)+'</p>':'')+(all.length||msgC?'':'<p class="vide">Aucune commande pour le moment.</p>')+'<div class="boite" style="padding:6px 8px">'+h+'</div><button class="petit sec" onclick="aller(\'commandes\')">↻ Actualiser</button>';
