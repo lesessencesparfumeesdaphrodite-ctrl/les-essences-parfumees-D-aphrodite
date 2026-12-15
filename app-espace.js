@@ -73,7 +73,7 @@ ESPACE.clients=function(){
 };
 function dessCl(){
   var z=$('cl-zone');if(!z)return;
-  if(clOuvert){var c=CL.filter(function(x){return x.id===clOuvert;})[0];if(c){z.innerHTML=ficheCl(c);return;}clOuvert=null;}
+  if(clOuvert){var c=CL.filter(function(x){return x.id===clOuvert;})[0];if(c){z.innerHTML=ficheCl(c);chargerJeu(c.id);return;}clOuvert=null;}
   var q=norm(clFiltre),n=0,html='',lettre='';
   var liste=CL.filter(function(c){
     if(clType&&typeCli(c)!==clType)return false;
@@ -95,6 +95,31 @@ function dessCl(){
 ESPACE.rechCl=function(v){clFiltre=v;var p=document.activeElement;dessCl();var i=$('cl-q');if(i){i.focus();try{i.setSelectionRange(v.length,v.length);}catch(e){}}};
 ESPACE.typeCl=function(t){clType=t;dessCl();};
 ESPACE.ouvrirCl=function(id){clOuvert=id;dessCl();window.scrollTo(0,0);var z=$('cl-zone');if(z)z.scrollTop=0;};
+/* Encadré roue, palier, parrainages, cartes cadeaux (données du relais, route /salon/client) */
+var PAL=[[300,40,100],[200,25,80],[100,10,50],[50,5,30]];
+function jd(d){return d?esc(new Date(d+'T12:00:00').toLocaleDateString('fr-FR')):'';}
+function chargerJeu(id){
+  var c=CL.filter(function(x){return x.id===id;})[0],bx=$('jeu-box');if(!c||!bx||!(c.mail||c.tel))return;
+  post('/salon/client',{mail:c.mail||'',tel:c.tel||''}).then(function(r){
+    var b=$('jeu-box');if(!b||clOuvert!==id)return;
+    if(!r.ok||!r.j||!r.j.trouve){b.innerHTML='<h3>🎡 Jeu, fidélité et parrainages</h3><p class="vide">Informations du jeu indisponibles pour le moment.</p>';return;}
+    var j=r.j.jeu,pts=c.points||0,h='<h3>🎡 Jeu, fidélité et parrainages</h3>';
+    var pa=null,nx=null;PAL.forEach(function(x){if(!pa&&pts>=x[0])pa=x;});for(var i=PAL.length-1;i>=0;i--){if(pts<PAL[i][0]){nx=PAL[i];break;}}
+    h+='<div class="fl"><span>🏅 Fidélité</span><b>'+pts+' pts</b></div>';
+    h+='<p class="vide">'+(pa?'Palier atteint : '+pa[1]+' € de bon dès '+pa[2]+' € d\'achat. ':'Pas encore de palier (premier à 50 pts = 5 €). ')+(nx?'Prochain : '+nx[0]+' pts ('+(nx[0]-pts)+' pts à gagner) = '+nx[1]+' € dès '+nx[2]+' €.':'Palier maximum atteint.')+' Un seul bon par commande, non cumulable avec une promotion.</p>';
+    if(j){
+      if(j.cadeau){h+='<div class="fl"><span>🎡 Roue</span><b>'+esc(j.cadeau)+(/frais de port/i.test(j.cadeau)?' (dès 35 € d\'achat)':'')+'</b></div>'
+        +'<p class="vide">Tournée le '+(jd(String(j.tourne).slice(0,10))||'—')+(j.code?' · code <b>'+esc(j.code)+'</b>':'')+' · '+(j.utilise?'✅ cadeau déjà utilisé':'⏳ cadeau pas encore utilisé')+'</p>';}
+      else h+='<div class="fl"><span>🎡 Roue</span><b>Pas encore tournée</b></div>';
+      h+='<div class="fl"><span>🎟️ Tirage au sort</span><b>'+(j.tirage?'Participe · '+j.chances+' chance'+(j.chances>1?'s':''):'Ne participe pas')+'</b></div>';
+      h+='<div class="fl"><span>👥 Parrainages</span><b>'+j.filleules+' filleule'+(j.filleules>1?'s':'')+' · '+j.inscrites+' inscrite'+(j.inscrites>1?'s':'')+'</b></div>'+(j.invitations?'<p class="vide">'+j.invitations+' invitation'+(j.invitations>1?'s':'')+' envoyée'+(j.invitations>1?'s':'')+'.</p>':'');
+    }else h+='<p class="vide">Pas de données de jeu pour cette fiche.</p>';
+    var ca=r.j.cartes||[];
+    h+='<div class="fl"><span>💳 Cartes cadeaux</span><b>'+(ca.length?ca.map(function(x){return esc(x.code)+' '+x.montant+' €'+(x.fin?' (jusqu\'au '+jd(x.fin)+')':'');}).join(' · '):'Aucune')+'</b></div>';
+    if(ca.length)h+='<p class="vide">À déduire dans « Remise » du bon de commande.</p>';
+    b.innerHTML=h;
+  });
+}
 ESPACE.fermerCl=function(){clOuvert=null;dessCl();};
 function ligne(ic,l,v){return v?'<div class="fl"><span>'+ic+' '+l+'</span><b>'+v+'</b></div>':'';}
 function ficheCl(c){
@@ -122,6 +147,7 @@ function ficheCl(c){
    +ligne('🧴','Diagnostic peau',esc(c.diag))+ligne('📦','BOX testée',esc(c.box))+ligne('🎁','Cadeau',esc(c.cadeau));
   if(c.remarque)h+='<div class="rem">📝 '+esc(c.remarque)+'</div>';
   h+='</div>';
+  h+='<div class="boite" id="jeu-box"'+((c.mail||c.tel)?'':' hidden')+'><h3>🎡 Jeu, fidélité et parrainages</h3><p class="vide">Chargement…</p></div>';
   h+='<div class="boite"><h3>🎟️ Bons de réduction en cours</h3>'+(bonsR.length?bonsR.map(function(b){return '<div class="bon"><b>'+esc(b.code)+'</b> · '+b.montant+' € dès '+b.mini+' € · '+esc(b.type)+(b.fin?' · jusqu\'au '+esc(b.fin.split('-').reverse().join('/')):'')+'</div>';}).join(''):'<p class="vide">Aucun bon en cours.</p>')
    +'<h3 style="margin-top:12px">💳 Cartes cadeaux en cours</h3>'+(cartes.length?cartes.map(function(b){return '<div class="bon"><b>'+esc(b.code)+'</b> · '+b.montant+' €'+(b.fin?' · jusqu\'au '+esc(b.fin.split('-').reverse().join('/')):'')+'</div>';}).join(''):'<p class="vide">Aucune carte cadeau.</p>')+'</div>';
   h+='<div class="boite"><h3>🛍️ Ce qu\'elle commande souvent</h3>'+(hab.length?hab.map(function(p){return '<div class="hab"><span>'+esc(p[0])+'</span><b>× '+p[1]+'</b></div>';}).join(''):'<p class="vide">Pas encore de commande enregistrée.</p>')+'</div>';
