@@ -109,7 +109,7 @@ function chargerJeu(id){
     h+='<p class="vide">'+(pa?'Palier atteint : '+pa[1]+' € de bon dès '+pa[2]+' € d\'achat. ':'Pas encore de palier (premier à 50 pts = 5 €). ')+(nx?'Prochain : '+nx[0]+' pts ('+(nx[0]-pts)+' pts à gagner) = '+nx[1]+' € dès '+nx[2]+' €.':'Palier maximum atteint.')+' Un seul bon par commande, non cumulable avec une promotion.</p>';
     if(j){
       if(j.cadeau){h+='<div class="fl"><span>🎡 Roue</span><b>'+esc(j.cadeau)+(/frais de port/i.test(j.cadeau)?' (dès 35 € d\'achat)':'')+'</b></div>'
-        +'<p class="vide">Tournée le '+(jd(String(j.tourne).slice(0,10))||'—')+(j.code?' · code <b>'+esc(j.code)+'</b>':'')+' · '+(j.utilise?'✅ cadeau déjà utilisé':'⏳ cadeau pas encore utilisé')+'</p>';}
+        +'<p class="vide">Tournée le '+(jd(String(j.tourne).slice(0,10))||'—')+(j.code?' · code <b>'+esc(j.code)+'</b>':'')+' · '+(j.utilise?'✅ cadeau déjà utilisé':'⏳ cadeau pas encore utilisé')+'</p>'+'<button class="btn-l" type="button" onclick="ESPACE.jeuUtil(\''+id+'\','+(j.utilise?'false':'true')+')">'+(j.utilise?'↩️ Remettre « pas utilisé »':'✅ Marquer le cadeau comme utilisé')+'</button><p id="ju-msg" class="msg" role="status"></p>';}
       else h+='<div class="fl"><span>🎡 Roue</span><b>Pas encore tournée</b></div>';
       h+='<div class="fl"><span>🎟️ Tirage au sort</span><b>'+(j.tirage?'Participe · '+j.chances+' chance'+(j.chances>1?'s':''):'Ne participe pas')+'</b></div>';
       h+='<div class="fl"><span>👥 Parrainages</span><b>'+j.filleules+' filleule'+(j.filleules>1?'s':'')+' · '+j.inscrites+' inscrite'+(j.inscrites>1?'s':'')+'</b></div>'+(j.invitations?'<p class="vide">'+j.invitations+' invitation'+(j.invitations>1?'s':'')+' envoyée'+(j.invitations>1?'s':'')+'.</p>':'');
@@ -120,6 +120,7 @@ function chargerJeu(id){
     b.innerHTML=h;
   });
 }
+ESPACE.jeuUtil=function(id,v){var m=$('ju-msg');if(m)m.textContent='Enregistrement…';ecrire('/app/jeu-utilise',{id:id,utilise:v},function(r){if(!r.ok){if(m)m.textContent='⚠️ '+((r.j&&r.j.erreur)||'Erreur');return;}if(r.differe&&m){m.textContent='📴 Gardé sur le téléphone, envoyé à Notion dès que le réseau revient.';return;}chargerJeu(id);});};
 ESPACE.fermerCl=function(){clOuvert=null;dessCl();};
 function ligne(ic,l,v){return v?'<div class="fl"><span>'+ic+' '+l+'</span><b>'+v+'</b></div>':'';}
 function ficheCl(c){
