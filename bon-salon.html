@@ -632,6 +632,14 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       <p class="section-label">Fidélité (1 € dépensé, hors port = 1 point)</p>
             <div class="pts-box" id="ptsBox">Saisissez l'e-mail ou le téléphone : les points de la cliente s'affichent ici.</div>
       <div id="bonChips"></div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;font-size:13px;font-weight:700">📋 Règles de la fidélité (à relire avec la cliente)</summary>
+        <div style="font-size:13px;line-height:1.6;margin-top:6px">1 € dépensé (hors frais de port) = 1 point.<br>
+        • 50 points → bon de 5 €, pour un achat d'au moins 30 €<br>
+        • 100 points → bon de 10 €, pour un achat d'au moins 50 €<br>
+        • 200 points → bon de 25 €, pour un achat d'au moins 80 €<br>
+        • 300 points → bon de 40 €, pour un achat d'au moins 100 €<br>
+        Un seul bon par commande, jamais cumulé avec une promotion. Bon d'anniversaire : 5 € pour un achat d'au moins 25 €, valable 31 jours.<br>
+        Une carte cadeau se déduit de la commande, comme un bon.</div></details>
       <div style="display:none"><select id="f-fidelite" onchange="onFideliteChange()"><option value="Points" data-pct="0">Points</option></select><div id="fidelitePct"></div></div>
     </div>
 
@@ -1795,6 +1803,16 @@ function exportCSV(){
 
 /* ---- fidélité : retrouver la cliente ---- */
 let chercheTimer = null;
+const PALIERS_FID = [[50,5,30],[100,10,50],[200,25,80],[300,40,100]];
+function palierTexte(pts){
+  pts = +pts || 0;
+  const ok = PALIERS_FID.filter(p=>pts >= p[0]), nxt = PALIERS_FID.find(p=>pts < p[0]);
+  let t = '<br>🏅 ';
+  if(ok.length){ const p = ok[ok.length-1]; t += `Palier atteint : ${p[0]} points = bon de <b>${p[1]} €</b> (dès ${p[2]} € d'achat).`; }
+  else t += 'Aucun palier atteint pour le moment (le premier : 50 points = 5 €).';
+  if(nxt && ok.length) t += ` Prochain palier : ${nxt[0]} points = ${nxt[1]} € (encore ${nxt[0]-pts} point${nxt[0]-pts>1?'s':''}).`;
+  return t;
+}
 function chercherCliente(){ clearTimeout(chercheTimer); chercheTimer = setTimeout(chercherClienteVrai, 300); }
 async function chercherClienteVrai(){
   const mail = document.getElementById('f-email').value.trim(), tel = document.getElementById('f-tel').value.trim();
@@ -1813,7 +1831,7 @@ async function chercherClienteVrai(){
   if(mailOk && c.mail && c.mail.toLowerCase() !== mail.toLowerCase()) alerte += `<br>⚠️ Vérifiez avec elle : l'e-mail enregistré est <b>${c.mail}</b>.`;
   if(telOk && c.tel && dig(c.tel).slice(-9) !== dig(tel).slice(-9)) alerte += `<br>⚠️ Vérifiez avec elle : le téléphone enregistré est <b>${c.tel}</b>.`;
   const hab = (c.habituel||[]).length ? '<br>🛍️ Elle commande souvent : ' + c.habituel.map(h=>`${h[0]} (×${h[1]})`).join(', ') + '.' : '';
-  box.innerHTML = `<b>${c.prenom}</b> a <b>${c.points} point${c.points>1?'s':''}</b>. Compte sur le site : ${c.compte ? 'oui' : 'pas encore'}.` + alerte + hab + ((c.bons||[]).length ? '<br>Bons disponibles (touchez pour l\'utiliser) :' : '');
+  box.innerHTML = `<b>${c.prenom}</b> a <b>${c.points} point${c.points>1?'s':''}</b>. Compte sur le site : ${c.compte ? 'oui' : 'pas encore'}.` + palierTexte(c.points) + alerte + hab + ((c.bons||[]).length ? '<br>Bons disponibles (touchez pour l\'utiliser) :' : '');
   (c.bons||[]).forEach(b=>{
     const el = document.createElement('span'); el.className = 'bon-chip';
     el.textContent = `${b.type==='Anniversaire'?'🎂':'🎁'} ${b.montant} € (dès ${b.mini||0} €)`;
