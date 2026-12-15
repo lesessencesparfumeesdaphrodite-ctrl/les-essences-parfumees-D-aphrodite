@@ -651,6 +651,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div class="trow"><span>Remise / bon fidélité</span><input type="number" id="f-remise" value="0" step="0.5" oninput="calcTotals(true)"> €</div>
         <div class="trow"><span>Réduction libre</span><span style="display:flex;gap:6px;align-items:center"><input type="number" id="f-redval" value="" min="0" step="0.5" placeholder="0" oninput="calcTotals()" style="width:90px"><select id="f-redunit" onchange="calcTotals()" aria-label="Unité de la réduction"><option value="eur">€</option><option value="pct">%</option></select></span></div>
         <div class="promo-hint" id="redHint" style="display:none"></div>
+        <div class="trow"><span>🎟️ Code de réduction</span><span style="display:flex;gap:6px;align-items:center"><input type="text" id="f-code" placeholder="ROUE-XXXX" autocapitalize="characters" autocomplete="off" aria-label="Code de réduction" style="width:130px" onkeydown="if(event.key==='Enter'){event.preventDefault();appliquerCode();}"><button type="button" onclick="appliquerCode()" style="padding:9px 14px;border:1.5px solid var(--gold);border-radius:12px;background:#fff;font-weight:700;color:inherit">OK</button></span></div>
+        <div id="codeBox" style="display:none;margin:2px 0 8px"><div class="promo-hint" id="codeHint" role="status" style="display:block"></div><div id="codeLots" style="display:none;margin-top:6px"><label for="f-codelot" style="font-size:13px">Quel cadeau a-t-elle gagné ?</label> <select id="f-codelot" onchange="choisirLotCode()" aria-label="Cadeau gagné à la roue" style="max-width:100%"><option value="">Choisir…</option></select></div></div>
         <div class="trow"><span>🎁 Cadeau offert</span><input type="text" id="f-cadeau" placeholder="Ex : bandeau cheveux" style="width:60%;text-align:left"></div>
         <div class="trow"><span>Frais de port</span><input type="number" id="f-port" value="0" step="0.5" oninput="calcTotals(true)"> €</div>
         <div class="liv-box">
@@ -846,12 +848,56 @@ function onFideliteChange(){
   document.getElementById('fidelitePct').textContent = pct + '%';
   calcTotals(true);
 }
+/* ---- code de réduction (roue des cadeaux, jusqu'au 31/12/2026) ---- */
+let portOffert = false, codeAppliquee = '', codeLotAppliquee = '';
+const LOTS_ROUE = ['Frais de port offerts','10 % sur votre prochaine commande','Un cadeau avec votre commande','Le 2ᵉ produit à -50 %','Le 3ᵉ produit à -50 %','20 % sur votre commande'];
+const CODES_ROUE = {
+  'ROUE-2H2D':['Gaelle LABARERE',5],'ROUE-RYU5':['Mélanie DIBLING',2],'ROUE-98J8':['Alyson WOJTCZAK',0],'ROUE-GHU2':['Sandrine PEYRE',2],
+  'ROUE-CBHW':['Elisabeth SIGNORET',0],'ROUE-9Q68':['Priscilla MARQUES',0],'ROUE-HVEZ':['Magali MESPLES',2],'ROUE-VT37':['Noémie SIGNORET',1],
+  'ROUE-BJAD':['Jessica D ANTUONI',0]
+};
+function codeHint(txt){ const b = document.getElementById('codeBox'); b.style.display = 'block'; document.getElementById('codeHint').textContent = txt; }
+function annulerCodeEffets(){
+  if(portOffert){ portOffert = false; const p = document.getElementById('f-port'); if(livValue() === 'expedier' && !(parseFloat(p.value) > 0)) p.value = 6; }
+  if(codeLotAppliquee === LOTS_ROUE[1] || codeLotAppliquee === LOTS_ROUE[5]){ document.getElementById('f-redval').value = ''; document.getElementById('f-redunit').value = 'eur'; }
+  if(codeLotAppliquee === LOTS_ROUE[2]){ const c = document.getElementById('f-cadeau'); if(c && c.value.indexOf('Cadeau de la roue') === 0) c.value = ''; }
+  codeAppliquee = ''; codeLotAppliquee = '';
+}
+function appliquerLotCode(i, code, qui){
+  annulerCodeEffets();
+  const lot = LOTS_ROUE[i]; codeAppliquee = code; codeLotAppliquee = lot;
+  let msg = '✓ ' + (qui ? qui + ' : ' : '') + lot + '.';
+  if(i === 0){ portOffert = true; const p = document.getElementById('f-port'); p.value = 0; msg += ' Frais de port : 0 €.'; }
+  else if(i === 1 || i === 5){ document.getElementById('f-redval').value = i === 1 ? 10 : 20; document.getElementById('f-redunit').value = 'pct'; msg += ' Réduction appliquée dans « Réduction libre ».'; }
+  else if(i === 2){ const c = document.getElementById('f-cadeau'); if(c && !c.value.trim()) c.value = 'Cadeau de la roue (' + code + ')'; msg += ' Écrivez le cadeau choisi dans « Cadeau offert ».'; }
+  else { msg += ' Cochez « Exhalessence » devant les produits ; choisissez la promotion « ' + (i === 3 ? '2e à -50 %' : '3e à -50 %') + ' » si besoin.'; }
+  codeHint(msg + ' (Pensez à cocher « cadeau utilisé » dans Notion.)');
+  calcTotals(true);
+}
+function appliquerCode(){
+  const el = document.getElementById('f-code'), code = el.value.trim().toUpperCase().replace(/\s+/g,'');
+  const sel = document.getElementById('codeLots');
+  sel.style.display = 'none';
+  if(!code){ annulerCodeEffets(); document.getElementById('codeBox').style.display = 'none'; calcTotals(true); return; }
+  el.value = code;
+  const k = CODES_ROUE[code];
+  if(k){ appliquerLotCode(k[1], code, k[0]); return; }
+  /* code inconnu de la liste : la cliente a peut-être gagné depuis : on choisit le cadeau à la main */
+  const s = document.getElementById('f-codelot');
+  s.innerHTML = '<option value="">Choisir…</option>' + LOTS_ROUE.map((l,i)=>`<option value="${i}">${l}</option>`).join('');
+  sel.style.display = 'block';
+  codeHint('Ce code n\'est pas dans la liste de l\'application (gagné récemment ?). Choisissez le cadeau qu\'elle a gagné.');
+}
+function choisirLotCode(){
+  const v = document.getElementById('f-codelot').value; if(v === '') return;
+  appliquerLotCode(+v, document.getElementById('f-code').value.trim().toUpperCase(), '');
+}
 function livValue(){ return document.querySelector('input[name=liv]:checked')?.value || 'marche'; }
 function onLivChange(){
   const v = livValue();
   const portInput = document.getElementById('f-port');
   document.getElementById('livExp').style.display = v === 'expedier' ? 'block' : 'none';
-  if(v === 'expedier'){ portInput.disabled = false; if(!(parseFloat(portInput.value) > 0)) portInput.value = 6; }
+  if(v === 'expedier'){ portInput.disabled = false; if(!(parseFloat(portInput.value) > 0)) portInput.value = portOffert ? 0 : 6; }
   else { portInput.value = 0; portInput.disabled = true; }
   calcTotals(true);
 }
@@ -1018,6 +1064,7 @@ async function submitForm(){
     fidelite: document.getElementById('f-fidelite').value,
     lines,
     total: totals.total, promoDiscount: totals.promoDiscount, remise: totals.remise, port: totals.port, montantTotal: totals.finalTotal,
+    codeReduc: codeAppliquee, codeLot: codeLotAppliquee,
     livraison: livValue(),
     livMode: livValue() === 'expedier' ? 'relais' : '',
     relais: livValue() === 'expedier' ? document.getElementById('f-relais').value.trim() : '',
@@ -1554,6 +1601,8 @@ function resetForm(){
   document.getElementById('linesBox').querySelectorAll('.line-row').forEach(r=>r.remove());
   document.getElementById('f-remise').value = 0;
   document.getElementById('f-port').value = 0;
+  portOffert = false; codeAppliquee = ''; codeLotAppliquee = '';
+  if(document.getElementById('f-code')){ document.getElementById('f-code').value = ''; document.getElementById('codeBox').style.display = 'none'; document.getElementById('codeLots').style.display = 'none'; }
   if(document.getElementById('f-redval')) document.getElementById('f-redval').value = '';
   if(document.getElementById('f-redunit')) document.getElementById('f-redunit').value = 'eur';
   if(document.getElementById('f-cadeau')) document.getElementById('f-cadeau').value = '';
