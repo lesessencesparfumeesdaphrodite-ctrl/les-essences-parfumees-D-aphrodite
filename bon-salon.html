@@ -649,7 +649,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div class="line-hdr"><div>Produit</div><div>Prix U.</div><div>Qté</div><div style="text-align:center">Exhal.</div><div style="text-align:right">Total</div><div></div></div>
       </div>
       <button class="add-line" onclick="addLine()">+ Ajouter un produit</button>
-      <p class="hint" style="margin-top:8px;text-align:left">Cochez « Exhalessence » devant chaque parfum ou cosmétique Exhalessence (jamais vos créations en plâtre résine) : ils entrent dans la promotion et dans le bilan de fin de marché. Du 15/11 au 31/12 : 2 achetés, le 3e (le moins cher) à -50 % ; 5 achetés, le 6e (le moins cher) offert ; gamme Home (case « Gamme Home ») : 2 achetés, le 3e à -25 % ; duo ou coffret (case « Duo / coffret ») : -10 %. Le 27/11 (Black Friday) : 1 acheté, le 2e (le moins cher) à -50 % ; gamme Home : le 2e à -20 %. Un bon de réduction ou une carte cadeau remplace la promotion : pas de cumul.</p>
+      <p class="hint" style="margin-top:8px;text-align:left">Cochez « Exhalessence » devant chaque parfum ou cosmétique Exhalessence (jamais vos créations en plâtre résine) : ils entrent dans la promotion et dans le bilan de fin de marché. Du 15/11 au 31/12 : 2 achetés, le 3e (le moins cher) à -50 % ; 5 achetés, le 6e (le moins cher) offert ; gamme Home (case « Gamme Home ») : 2 achetés, le 3e à -25 % ; duo ou coffret (case « Duo / coffret ») : -10 %. Le 27/11 (Black Friday) : 1 acheté, le 2e (le moins cher) à -50 % ; gamme Home : le 2e à -20 %. Un bon de réduction, une carte cadeau ou un cadeau de la roue remplace la promotion : jamais de cumul.</p>
 
       <div class="totals-box">
         <div class="trow"><span>Total de la commande</span><b id="totCommande">0,00 €</b></div>
@@ -971,12 +971,14 @@ function calcTotals(manualRemise){
 
   const mode = promoMode();
   const promoBrut = computePromoDiscount(promoUnits, mode);
-  const promoDiscount = selectedBon ? 0 : promoBrut; // bon ou carte cadeau = pas de promotion en plus
+  const roueBloque = !!codeLotAppliquee && codeLotAppliquee !== LOTS_ROUE[3] && codeLotAppliquee !== LOTS_ROUE[4]; // cadeau de la roue = pas de promotion en plus
+  const promoDiscount = (selectedBon || roueBloque) ? 0 : promoBrut; // bon, carte cadeau ou cadeau de la roue = pas de promotion en plus
   let nbArt = 0; rows.forEach(r=>{ const i=r.querySelectorAll('input'); if((parseFloat(i[1].value)||0)>0) nbArt += Math.max(0, Math.floor(parseFloat(i[2].value)||0)); });
   const ph = document.getElementById('promoHint');
   if(ph){
     const seuil = mode === 'bf' ? 2 : 3, nbPromo = promoUnits.std.length + promoUnits.home.length + promoUnits.duo.length;
-    if(selectedBon && promoBrut > 0){ ph.style.display='block'; ph.textContent = 'ℹ️ Le bon / la carte cadeau remplace la promotion en cours : les deux ne se cumulent pas (promotion non appliquée).'; }
+    if(roueBloque && !selectedBon && promoBrut > 0){ ph.style.display='block'; ph.textContent = 'ℹ️ Le cadeau de la roue (« ' + codeLotAppliquee + ' ») n\'est pas cumulable avec les offres en cours : promotion non appliquée. Si la cliente préfère les offres, effacez le code de réduction.'; }
+    else if(selectedBon && promoBrut > 0){ ph.style.display='block'; ph.textContent = 'ℹ️ Le bon / la carte cadeau remplace la promotion en cours : les deux ne se cumulent pas (promotion non appliquée).'; }
     else if(mode && nbArt >= seuil && nbPromo < seuil){ ph.style.display='block'; ph.textContent = '💡 Vous avez ' + nbArt + ' articles. Pour la promotion, cochez « Exhalessence » devant les parfums et cosmétiques (' + seuil + ' cochés minimum).'; }
     else ph.style.display='none';
   }
