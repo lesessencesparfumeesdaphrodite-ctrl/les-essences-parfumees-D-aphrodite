@@ -857,6 +857,7 @@ function onFideliteChange(){
   calcTotals(true);
 }
 /* ---- code de réduction (roue des cadeaux, jusqu'au 31/12/2026) ---- */
+const PORT_MIN = 35;
 let portOffert = false, codeAppliquee = '', codeLotAppliquee = '';
 const LOTS_ROUE = ['Frais de port offerts','10 % sur votre prochaine commande','Un cadeau avec votre commande','Le 2ᵉ produit à -50 %','Le 3ᵉ produit à -50 %','20 % sur votre commande'];
 const CODES_ROUE = {
@@ -875,7 +876,7 @@ function appliquerLotCode(i, code, qui){
   annulerCodeEffets();
   const lot = LOTS_ROUE[i]; codeAppliquee = code; codeLotAppliquee = lot;
   let msg = '✓ ' + (qui ? qui + ' : ' : '') + lot + '.';
-  if(i === 0){ portOffert = true; const p = document.getElementById('f-port'); p.value = 0; msg += ' Frais de port : 0 €.'; }
+  if(i === 0){ portOffert = true; msg += ' Valable dès ' + PORT_MIN + ' € d\'achat.'; }
   else if(i === 1 || i === 5){ document.getElementById('f-redval').value = i === 1 ? 10 : 20; document.getElementById('f-redunit').value = 'pct'; msg += ' Réduction appliquée dans « Réduction libre ».'; }
   else if(i === 2){ const c = document.getElementById('f-cadeau'); if(c && !c.value.trim()) c.value = 'Cadeau de la roue (' + code + ')'; msg += ' Écrivez le cadeau choisi dans « Cadeau offert ».'; }
   else { msg += ' Cochez « Exhalessence » devant les produits ; choisissez la promotion « ' + (i === 3 ? '2e à -50 %' : '3e à -50 %') + ' » si besoin.'; }
@@ -905,7 +906,7 @@ function onLivChange(){
   const v = livValue();
   const portInput = document.getElementById('f-port');
   document.getElementById('livExp').style.display = v === 'expedier' ? 'block' : 'none';
-  if(v === 'expedier'){ portInput.disabled = false; if(!(parseFloat(portInput.value) > 0)) portInput.value = portOffert ? 0 : 6; }
+  if(v === 'expedier'){ portInput.disabled = false; if(!(parseFloat(portInput.value) > 0)) portInput.value = 6; }
   else { portInput.value = 0; portInput.disabled = true; }
   calcTotals(true);
 }
@@ -993,7 +994,7 @@ function calcTotals(manualRemise){
     document.getElementById('f-remise').value = (Math.round((total - promoDiscount) * pct) / 100).toFixed(2);
   }
   const remise = parseFloat(document.getElementById('f-remise').value) || 0;
-  const port = parseFloat(document.getElementById('f-port').value) || 0;
+  let port = parseFloat(document.getElementById('f-port').value) || 0;
   const rv = Math.max(0, parseFloat((document.getElementById('f-redval') || {}).value) || 0);
   const ru = (document.getElementById('f-redunit') || {}).value;
   const baseRed = Math.max(0, total - promoDiscount - remise);
@@ -1001,6 +1002,13 @@ function calcTotals(manualRemise){
   redLibre = Math.round(redLibre * 100) / 100;
   const rh = document.getElementById('redHint');
   if(rh){ if(redLibre > 0){ rh.style.display = 'block'; rh.textContent = 'Réduction appliquée : -' + eur(redLibre) + (ru === 'pct' ? ' (' + rv + ' %)' : ''); } else rh.style.display = 'none'; }
+  if(portOffert){
+    const ap = total - promoDiscount - remise - redLibre, pi = document.getElementById('f-port'), ok = ap >= PORT_MIN - 0.005;
+    port = ok ? 0 : (livValue() === 'expedier' ? 6 : 0); pi.value = port;
+    const hb = document.getElementById('codeHint');
+    if(hb && codeLotAppliquee === LOTS_ROUE[0]) hb.textContent = ok ? '✓ Frais de port offerts : minimum de ' + PORT_MIN + ' € d\'achat atteint. Frais de port : 0 €. (Pensez à cocher « cadeau utilisé » dans Notion.)'
+      : '⚠️ Frais de port offerts à partir de ' + PORT_MIN + ' € d\'achat : il manque ' + eur(PORT_MIN - ap) + '. Pour le moment les frais de port restent à payer.';
+  }
   const finalTotal = total - promoDiscount - remise - redLibre + port;
   document.getElementById('totFinal').textContent = eur(finalTotal);
   return {total, promoDiscount, remise: Math.round((remise + redLibre) * 100) / 100, port, finalTotal};
