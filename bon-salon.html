@@ -1531,21 +1531,56 @@ async function downloadJPEG(entry){
 /* ---- Envoi en un seul message : texte + facture (image) + coordonnées ---- */
 let imagePartage = { id: null, file: null };
 function nomFichierFacture(o){ return 'Facture_' + (((o.prenom||'') + '_' + (o.nom||'')).replace(/^_+|_+$/g,'') || 'vente') + '_' + o.dateCommande + '.jpg'; }
+function cleHaut(o){ return o.id + '|' + (o.sync === true ? '1' : '0') + '|' + (o.lienCompte || ''); }
+function textesImage(o){
+  /* Textes écrits dans l'image : haut (avant la facture) et bas (après la facture, avant la carte). Le lien reste en vrai texte, cliquable. */
+  const ou = (o.event && o.event.trim()) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
+  const haut = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\nMerci pour votre commande${ou} ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\nVeuillez trouver ci-dessous votre facture.`;
+  let bas = '';
+  if(o.sync === true && o.lienCompte){
+    bas += `Je vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur le lien envoyé avec ce message (vos informations sont déjà pré-remplies).\n\n`;
+  }
+  bas += `Merci pour votre confiance, à très vite ! 🤍`;
+  return { haut, bas };
+}
+function lignesTexte(cx, texte, maxW){
+  const out = [];
+  texte.split('\n').forEach(par=>{
+    if(par === ''){ out.push(''); return; }
+    let ligne = '';
+    par.split(' ').forEach(m=>{
+      const essai = ligne ? ligne + ' ' + m : m;
+      if(cx.measureText(essai).width > maxW && ligne){ out.push(ligne); ligne = m; } else ligne = essai;
+    });
+    out.push(ligne);
+  });
+  return out;
+}
 async function preparerImagePartage(o){
   try{
-    if(!o || (imagePartage.id === o.id && imagePartage.file)) return;
+    if(!o || (imagePartage.id === cleHaut(o) && imagePartage.file)) return;
     const dataUrl = await generateOrderImageDataURL(o);
     const fac = await new Promise((res, rej)=>{ const i = new Image(); i.onload = ()=>res(i); i.onerror = rej; i.src = dataUrl; });
     const carte = await loadCarteImage();
-    const W = fac.width, hCarte = carte ? Math.round(W * carte.height / carte.width) : 0, gap = carte ? 24 : 0;
+    const W = fac.width, M = 40, FS = 28, LH = 40;
+    const t = textesImage(o);
+    const mesure = document.createElement('canvas').getContext('2d');
+    mesure.font = FS + 'px Arial, Helvetica, sans-serif';
+    const lh = lignesTexte(mesure, t.haut, W - 2*M), lb = lignesTexte(mesure, t.bas, W - 2*M);
+    const hHaut = lh.length * LH + 50, hBas = lb.length * LH + 50;
+    const hCarte = carte ? Math.round(W * carte.height / carte.width) : 0;
     const cv = document.createElement('canvas');
-    cv.width = W; cv.height = fac.height + gap + hCarte;
+    cv.width = W; cv.height = hHaut + fac.height + hBas + hCarte + (carte ? 10 : 0);
     const cx = cv.getContext('2d');
     cx.fillStyle = '#FFFDF9'; cx.fillRect(0, 0, cv.width, cv.height);
-    cx.drawImage(fac, 0, 0);
-    if(carte) cx.drawImage(carte, 0, fac.height + gap, W, hCarte);
+    cx.fillStyle = '#3A3A3A'; cx.font = FS + 'px Arial, Helvetica, sans-serif'; cx.textBaseline = 'alphabetic';
+    lh.forEach((l,i)=> cx.fillText(l, M, 40 + (i+1)*LH - 10));
+    cx.drawImage(fac, 0, hHaut);
+    const y2 = hHaut + fac.height;
+    lb.forEach((l,i)=> cx.fillText(l, M, y2 + 20 + (i+1)*LH - 10));
+    if(carte) cx.drawImage(carte, 0, y2 + hBas + 10, W, hCarte);
     const blob = await new Promise(r=>cv.toBlob(r, 'image/jpeg', 0.92));
-    imagePartage = { id: o.id, file: new File([blob], nomFichierFacture(o), { type: 'image/jpeg' }) };
+    imagePartage = { id: cleHaut(o), file: new File([blob], nomFichierFacture(o), { type: 'image/jpeg' }) };
   }catch(e){ imagePartage = { id: null, file: null }; }
 }
 function carteVisiteTexte(){
@@ -1555,15 +1590,20 @@ async function envoyerTout(){
   const o = lastEntry; if(!o){ showToast('Aucune commande'); return; }
   if(o.sync !== true && o.sync !== 'erreur'){ showToast('Enregistrement en cours… un instant'); try{ await syncPending(); }catch(e){} }
   const cur = lastEntry || o;
-  if(!(imagePartage.id === cur.id && imagePartage.file)) await preparerImagePartage(cur);
-  const texte = buildRecap(cur, 'sms');
-  const file = imagePartage.id === cur.id ? imagePartage.file : null;
+  if(!(imagePartage.id === cleHaut(cur) && imagePartage.file)) await preparerImagePartage(cur);
+  const file = imagePartage.id === cleHaut(cur) ? imagePartage.file : null;
+  /* le message est écrit dans l'image ; seul le lien reste en texte (pour qu'on puisse cliquer dessus) */
+  const lien = (cur.sync === true && cur.lienCompte) ? ('Créer mon compte : ' + cur.lienCompte) : '';
   if(file && navigator.canShare && navigator.canShare({ files: [file] })){
-    try{ await navigator.share({ files: [file], text: texte, title: 'Votre facture — Les Essences Parfumées d\'Aphrodite' }); return; }
+    try{
+      const d = { files: [file], title: 'Votre facture — Les Essences Parfumées d\'Aphrodite' };
+      if(lien) d.text = lien;
+      await navigator.share(d); return;
+    }
     catch(e){ if(e && e.name === 'AbortError') return; }
   }
   /* si le partage n'est pas possible : on copie le texte complet et on télécharge la facture */
-  try{ await navigator.clipboard.writeText(texte); }catch(e){}
+  try{ await navigator.clipboard.writeText(buildRecap(cur, 'sms')); }catch(e){}
   if(file){ const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
   showToast('Partage direct impossible ici : message copié + facture téléchargée. Collez et joignez.');
 }
