@@ -350,7 +350,7 @@
   function remplirCadeau() {
     if (lot >= 0 && LOTS[lot]) {
       $('gain').textContent = 'Votre cadeau : ' + LOTS[lot].titre;
-      $('detail').textContent = LOTS[lot].detail + ' (' + PERIMETRE + ')';
+      $('detail').textContent = LOTS[lot].detail + ' Non cumulable avec les autres offres en cours. (' + PERIMETRE + ')';
       $('validite').textContent = 'Valable jusqu’au 31 décembre 2026 à minuit.';
       $('code').textContent = code;
       $('bloc-code').hidden = !code;
