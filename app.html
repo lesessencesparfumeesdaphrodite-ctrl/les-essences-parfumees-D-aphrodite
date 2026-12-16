@@ -452,7 +452,7 @@ function dessinerBon(o,logo,cl,fin){
     var lines=lignesFacture(o),sous=0;lines.forEach(function(l){sous+=l.total;});sous=Math.round(sous*100)/100;
     var port=+o.port>0?+o.port:0,ttc=+o.total||0,remise=Math.max(0,Math.round((sous+port-ttc)*100)/100);
     var lieu=lieuDe(o)||'',pay=payDe(o)||'à convenir';
-    var liv=o.mode||(/Remis sur le marché/.test(o.note||'')?'Remis sur le marché':'');
+    var liv=o.mode||(/Remis sur (le marché|place)/.test(o.note||'')?'Remis sur place':'');
     var fid=[];if(cl&&typeof cl.points==='number'){var pts=Math.floor(Math.max(0,ttc-port));fid.push('Points gagnés avec cette commande : '+pts);fid.push('Solde de vos points de fidélité : '+cl.points+' point'+(cl.points>1?'s':''));}
     var bloc=[];if(cl&&cl.num)bloc.push({t:'N° client : '+cl.num,b:false});bloc.push({t:nomC,b:true});if(adr)bloc.push({t:adr,b:false});if(ville)bloc.push({t:ville,b:false});if(tel)bloc.push({t:'Tél : '+tel,b:false});if(mail)bloc.push({t:'Email : '+mail,b:false});
     function dessin(ctx){

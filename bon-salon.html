@@ -665,7 +665,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div class="trow"><span>Frais de port</span><input type="number" id="f-port" value="0" step="0.5" oninput="calcTotals(true)"> €</div>
         <div class="liv-box">
           <p class="section-label" style="margin:10px 0 6px">Livraison</p>
-          <label class="liv-opt"><input type="radio" name="liv" value="marche" checked onchange="onLivChange()"> <span><b>Remis sur le marché</b><br><small>La cliente repart avec tous ses produits (aucune case « À commander »).</small></span></label>
+          <label class="liv-opt"><input type="radio" name="liv" value="marche" checked onchange="onLivChange()"> <span><b>Remis sur place</b><br><small>La cliente repart avec tous ses produits (aucune case « À commander »).</small></span></label>
           <label class="liv-opt"><input type="radio" name="liv" value="main" onchange="onLivChange()"> <span><b>Remise en main propre</b><br><small>La cliente viendra le chercher plus tard (sans frais de port).</small></span></label>
           <label class="liv-opt"><input type="radio" name="liv" value="expedier" onchange="onLivChange()"> <span><b>À expédier</b><br><small>Je l'envoie à la cliente (frais de port 6 €).</small></span></label>
           <div id="livExp" style="display:none;margin-top:8px">
@@ -1145,7 +1145,7 @@ async function envoyerMail(e){
 }
 
 function modeLivraisonTexte(o){
-  if(o.livraison === 'marche') return 'Remis sur le marché';
+  if(o.livraison === 'marche') return 'Remis sur place';
   if(o.livraison === 'main') return 'Remis en main propre à Irigny';
   return 'Livraison en point relais';
 }
@@ -1706,7 +1706,7 @@ function bilanText(){
   t += `Ventes créations plâtre résine : ${eur(r.crea)}\n`;
   if(r.fid) t += `Remises fidélité : -${eur(r.fid)}\n`;
   if(r.port) t += `Frais de port : ${eur(r.port)}\n`;
-  t += `Remis sur le marché : ${r.liv.marche} · Main propre plus tard : ${r.liv.main} · À expédier : ${r.liv.expedier}`;
+  t += `Remis sur place : ${r.liv.marche} · Main propre plus tard : ${r.liv.main} · À expédier : ${r.liv.expedier}`;
   return t;
 }
 function renderBilan(){
@@ -1716,7 +1716,7 @@ function renderBilan(){
   h += row('Ventes EXHALESSENCE (après promo)', eur(r.exhNet), 't') + row('Ventes créations plâtre résine', eur(r.crea), 't');
   if(r.fid) h += row('Remises fidélité', '-' + eur(r.fid));
   if(r.port) h += row('Frais de port', eur(r.port));
-  h += row('Remis sur le marché', r.liv.marche) + row('Main propre plus tard', r.liv.main) + row('À expédier', r.liv.expedier);
+  h += row('Remis sur place', r.liv.marche) + row('Main propre plus tard', r.liv.main) + row('À expédier', r.liv.expedier);
   document.getElementById('bilanBox').innerHTML = h;
 }
 async function openBilan(){
