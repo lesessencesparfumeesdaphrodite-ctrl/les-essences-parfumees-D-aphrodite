@@ -608,8 +608,8 @@ function dessiner(){
   items.forEach(function(it){var k=(it.date||'0000-00').slice(0,7);n[k]=(n[k]||0)+(it.g?it.rows.length:1);});
   function nb(x){return +String(x).replace(/\s/g,'').replace(',','.')||0;}
   function ventil(o){
-    var t=Math.round((+o.total||0)*100)/100,note=String(o.note||''),m=/Exh : ([\d\s.,]+) · Créa : ([\d\s.,]+)/.exec(note),E=0,C=0;
-    if(m){E=nb(m[1]);C=nb(m[2]);}
+    var t=Math.round((+o.total||0)*100)/100,note=String(o.note||''),m=/Exh : ([\d\s.,]+) · Créa : ([\d\s.,]+)(?: · Autre : ([\d\s.,]+))?/.exec(note),E=0,C=0,Au=0;
+    if(m){E=nb(m[1]);C=nb(m[2]);Au=m[3]?nb(m[3]):0;}
     else{
       var ty=String(typeCmd(o));
       if(/exhal/i.test(ty)){E=t;}
@@ -622,7 +622,7 @@ function dessiner(){
         if(ok){E=Math.round(Math.max(0,ex-(+o.remise||0))*100)/100;C=Math.round(cr*100)/100;}
       }
     }
-    return {E:E,C:C,A:Math.round((t-E-C)*100)/100};
+    return {E:E,C:C,A:m?Math.round((Au+Math.max(0,t-E-C-Au))*100)/100:Math.round((t-E-C)*100)/100};
   }
   var BIL={};
   all.forEach(function(o){var k=(o.date||'0000-00').slice(0,7),B=BIL[k]||(BIL[k]={t:0,n:0,act:{'EXHALESSENCE':{n:0,t:0},'Créations':{n:0,t:0},'Autres':{n:0,t:0}},pay:{}}),t=Math.round((+o.total||0)*100)/100,v=ventil(o),p=payDe(o)||'Non précisé';

@@ -826,10 +826,10 @@ function addLine(prod='', pu='', qte=1, promo=false){
     <input type="text" placeholder="Nom du produit" value="${prod}" oninput="calcTotals()">
     <input type="number" placeholder="0" step="0.5" value="${pu}" oninput="calcTotals()">
     <input type="number" placeholder="1" step="1" value="${qte}" oninput="calcTotals()">
-    <label class="line-promo"><input type="checkbox" ${promo ? 'checked' : ''} onchange="calcTotals()" title="Produit EXHALESSENCE (éligible à la promo)"><span class="promo-txt">Exhalessence</span></label>
+    <label class="line-promo"><input type="checkbox" ${promo ? 'checked' : ''} onchange="exhLine(this)" title="Produit EXHALESSENCE (éligible à la promo)"><span class="promo-txt">Exhalessence</span></label>
     <div class="line-total">0,00 €</div>
     <button class="line-del" onclick="removeLine('${id}')">✕</button>
-    <div class="line-flags"><label><input type="checkbox" class="fl-remis" checked onchange="flagLine(this)"> Remis</label><label><input type="checkbox" class="fl-cmd" onchange="flagLine(this)"> À commander</label><label><input type="checkbox" class="fl-home" onchange="typeLine(this)"> Gamme Home</label><label><input type="checkbox" class="fl-duo" onchange="typeLine(this)"> Duo / coffret</label></div>
+    <div class="line-flags"><label><input type="checkbox" class="fl-remis" checked onchange="flagLine(this)"> Remis</label><label><input type="checkbox" class="fl-cmd" onchange="flagLine(this)"> À commander</label><label><input type="checkbox" class="fl-home" onchange="typeLine(this)"> Gamme Home</label><label><input type="checkbox" class="fl-duo" onchange="typeLine(this)"> Duo / coffret</label><label><input type="checkbox" class="fl-autre" onchange="autreLine(this)"> Autre produit</label></div>
   `;
   box.appendChild(row);
   calcTotals();
@@ -839,11 +839,23 @@ function flagLine(el){
   if(el.checked){ row.querySelector(el.classList.contains('fl-remis') ? '.fl-cmd' : '.fl-remis').checked = false; }
   else { row.querySelector(el.classList.contains('fl-remis') ? '.fl-cmd' : '.fl-remis').checked = true; }
 }
+function exhLine(el){
+  /* Exhalessence coché : ce n'est plus un « autre produit » */
+  const a = el.closest('.line-row').querySelector('.fl-autre'); if(el.checked && a) a.checked = false;
+  calcTotals();
+}
+function autreLine(el){
+  /* « Autre produit » (ni EXHALESSENCE ni création) : pas de promo Exhalessence */
+  const row = el.closest('.line-row');
+  if(el.checked){ row.querySelector('.line-promo input').checked = false; row.querySelector('.fl-home').checked = false; row.querySelector('.fl-duo').checked = false; }
+  calcTotals();
+}
 function typeLine(el){
   const row = el.closest('.line-row');
   if(el.checked){
     row.querySelector(el.classList.contains('fl-home') ? '.fl-duo' : '.fl-home').checked = false;
     row.querySelector('.line-promo input').checked = true; // un article Home ou duo est un article Exhalessence
+    const au = row.querySelector('.fl-autre'); if(au) au.checked = false;
   }
   calcTotals();
 }
@@ -1043,7 +1055,8 @@ function getLines(){
     const qte = parseFloat(inputs[2].value) || 0;
     const promo = inputs[3].checked;
     const acommander = row.querySelector('.fl-cmd').checked;
-    if(prod || pu || qte) lines.push({prod, pu, qte, promo, remis: !acommander, acommander, total: pu*qte});
+    const autre = !promo && !!(row.querySelector('.fl-autre') || {}).checked;
+    if(prod || pu || qte) lines.push({prod, pu, qte, promo, autre, remis: !acommander, acommander, total: pu*qte});
   });
   return lines;
 }
@@ -1584,12 +1597,15 @@ async function preparerImagePartage(o){
   }catch(e){ imagePartage = { id: null, file: null }; }
 }
 function ventilationNote(o){
-  /* répartition exacte du bon : EXHALESSENCE (cases cochées, après promo) / créations — lue par le bilan du mois de Mon espace */
-  let ex = 0, cr = 0;
-  (o.lines||[]).forEach(l=>{ const t = (l.pu||0)*(l.qte||0); if(l.promo) ex += t; else cr += t; });
+  /* répartition exacte du bon : EXHALESSENCE (case cochée, après promo) / créations / autres produits, et catégorie de chaque ligne — lue par le bilan du mois de Mon espace */
+  let ex = 0, cr = 0, au = 0; const cat = [];
+  (o.lines||[]).forEach(l=>{
+    const t = (l.pu||0)*(l.qte||0);
+    if(l.promo){ ex += t; cat.push('E'); } else if(l.autre){ au += t; cat.push('A'); } else { cr += t; cat.push('C'); }
+  });
   ex = Math.max(0, ex - (o.promoDiscount||0) - (o.remise||0));
   const f = n => (Math.round(n*100)/100).toFixed(2).replace('.',',');
-  return 'Exh : ' + f(ex) + ' · Créa : ' + f(cr);
+  return 'Exh : ' + f(ex) + ' · Créa : ' + f(cr) + ' · Autre : ' + f(au) + ' · Cat : ' + cat.join(',');
 }
 function carteVisiteTexte(){
   return 'Zulay MARQUES\nLes Essences Parfumées d\'Aphrodite\n69540 Irigny\n📞 06 22 41 84 63\n🌐 www.lesessencesparfumeesdaphrodite.fr\n✉️ les.essences.parfumees.d.aphrodite@gmail.com';
