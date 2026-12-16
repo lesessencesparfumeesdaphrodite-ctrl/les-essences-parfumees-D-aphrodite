@@ -1535,10 +1535,10 @@ function cleHaut(o){ return o.id + '|' + (o.sync === true ? '1' : '0') + '|' + (
 function textesImage(o){
   /* Textes écrits dans l'image : haut (avant la facture) et bas (après la facture, avant la carte). Le lien reste en vrai texte, cliquable. */
   const ou = (o.event && o.event.trim()) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
-  const haut = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\nMerci pour votre commande${ou} ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\nVeuillez trouver ci-dessous votre facture.`;
+  const haut = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\nMerci pour votre commande${ou} ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\nVous trouverez ci-dessous votre facture.`;
   let bas = '';
   if(o.sync === true && o.lienCompte){
-    bas += `Je vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur le lien envoyé avec ce message (vos informations sont déjà pré-remplies).\n\n`;
+    bas += `Je vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur ce lien (vos informations sont déjà pré-remplies) :\n\n`;
   }
   bas += `Merci pour votre confiance, à très vite ! 🤍`;
   return { haut, bas };
@@ -1593,7 +1593,7 @@ async function envoyerTout(){
   if(!(imagePartage.id === cleHaut(cur) && imagePartage.file)) await preparerImagePartage(cur);
   const file = imagePartage.id === cleHaut(cur) ? imagePartage.file : null;
   /* le message est écrit dans l'image ; seul le lien reste en texte (pour qu'on puisse cliquer dessus) */
-  const lien = (cur.sync === true && cur.lienCompte) ? ('Créer mon compte : ' + cur.lienCompte) : '';
+  const lien = (cur.sync === true && cur.lienCompte) ? cur.lienCompte : '';
   if(file && navigator.canShare && navigator.canShare({ files: [file] })){
     try{
       const d = { files: [file], title: 'Votre facture — Les Essences Parfumées d\'Aphrodite' };
