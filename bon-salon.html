@@ -702,6 +702,8 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
     <p>Voici le récapitulatif à envoyer à la cliente.</p>
     <div class="recap" id="recapBox"></div>
     <p class="hint" id="syncLine" style="text-align:left;margin:6px 0 12px"></p>
+    <button class="new-btn" id="toutBtn" onclick="envoyerTout()" style="margin-bottom:6px;background:var(--gold);color:#fff;">📤 Tout envoyer en une fois (message + facture + carte)</button>
+    <p class="hint" style="text-align:left;margin:0 0 14px">Un seul envoi : choisissez ensuite SMS, WhatsApp ou Mail dans la liste qui s'ouvre. Le message, la facture en image et vos coordonnées partent ensemble.</p>
     <div class="share-row" style="margin-bottom:10px">
       <button class="new-btn" id="pdfBtn" onclick="downloadPDF(lastEntry)" style="margin:0;background:var(--dark);color:#fff;">📄 PDF</button>
       <button class="new-btn" id="jpegBtn" onclick="downloadJPEG(lastEntry)" style="margin:0;background:var(--dark);color:#fff;">🖼️ JPEG</button>
@@ -1515,6 +1517,37 @@ async function downloadJPEG(entry){
   showToast('Image téléchargée ✓ Joignez-la à votre SMS ou mail');
 }
 
+/* ---- Envoi en un seul message : texte + facture (image) + coordonnées ---- */
+let imagePartage = { id: null, file: null };
+function nomFichierFacture(o){ return 'Facture_' + (((o.prenom||'') + '_' + (o.nom||'')).replace(/^_+|_+$/g,'') || 'vente') + '_' + o.dateCommande + '.jpg'; }
+async function preparerImagePartage(o){
+  try{
+    if(!o || (imagePartage.id === o.id && imagePartage.file)) return;
+    const dataUrl = await generateOrderImageDataURL(o);
+    const blob = await (await fetch(dataUrl)).blob();
+    imagePartage = { id: o.id, file: new File([blob], nomFichierFacture(o), { type: 'image/jpeg' }) };
+  }catch(e){ imagePartage = { id: null, file: null }; }
+}
+function carteVisiteTexte(){
+  return 'Zulay MARQUES\nLes Essences Parfumées d\'Aphrodite\n69540 Irigny\n📞 06 22 41 84 63\n🌐 www.lesessencesparfumeesdaphrodite.fr\n✉️ les.essences.parfumees.d.aphrodite@gmail.com';
+}
+async function envoyerTout(){
+  const o = lastEntry; if(!o){ showToast('Aucune commande'); return; }
+  if(o.sync !== true && o.sync !== 'erreur'){ showToast('Enregistrement en cours… un instant'); try{ await syncPending(); }catch(e){} }
+  const cur = lastEntry || o;
+  if(!(imagePartage.id === cur.id && imagePartage.file)) await preparerImagePartage(cur);
+  const texte = buildRecap(cur, 'sms') + '\n\n' + carteVisiteTexte();
+  const file = imagePartage.id === cur.id ? imagePartage.file : null;
+  if(file && navigator.canShare && navigator.canShare({ files: [file] })){
+    try{ await navigator.share({ files: [file], text: texte, title: 'Votre facture — Les Essences Parfumées d\'Aphrodite' }); return; }
+    catch(e){ if(e && e.name === 'AbortError') return; }
+  }
+  /* si le partage n'est pas possible : on copie le texte complet et on télécharge la facture */
+  try{ await navigator.clipboard.writeText(texte); }catch(e){}
+  if(file){ const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = file.name; document.body.appendChild(a); a.click(); document.body.removeChild(a); }
+  showToast('Partage direct impossible ici : message copié + facture téléchargée. Collez et joignez.');
+}
+
 function openExternal(url){
   const a = document.createElement('a');
   a.href = url; a.target = '_top'; a.rel = 'noopener';
@@ -1568,6 +1601,7 @@ function showConfirmation(entry){
   if(entry.sync === true && typeof entry.points === 'number') html += `<div class="rline"><span>⭐ Points gagnés / solde</span><span>+${entry.points} / ${entry.solde}</span></div>`;
   if(entry.envoiPref) html += `<div class="rline"><span>Envoi souhaité</span><span>${entry.envoiPref}</span></div>`;
   document.getElementById('recapBox').innerHTML = html;
+  preparerImagePartage(entry);
 
   const smsBtn = document.getElementById('smsBtn');
   const syncLine = document.getElementById('syncLine');
