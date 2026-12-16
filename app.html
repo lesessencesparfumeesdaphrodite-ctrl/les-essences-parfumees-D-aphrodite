@@ -606,12 +606,20 @@ function dessiner(){
     else items.push({i:i,date:d});
   });
   items.forEach(function(it){var k=(it.date||'0000-00').slice(0,7);n[k]=(n[k]||0)+(it.g?it.rows.length:1);});
+  var BIL={};
+  all.forEach(function(o){var k=(o.date||'0000-00').slice(0,7),B=BIL[k]||(BIL[k]={t:0,n:0,act:{},pay:{}}),t=Math.round((+o.total||0)*100)/100,ty=String(typeCmd(o)),ac=/exhal/i.test(ty)?'EXHALESSENCE':(/cr[ée]ation|pl[aâ]tre/i.test(ty)?'Créations':'Autres'),p=payDe(o)||'Non précisé';
+    B.t+=t;B.n++;(B.act[ac]=B.act[ac]||{n:0,t:0});B.act[ac].n++;B.act[ac].t+=t;(B.pay[p]=B.pay[p]||{n:0,t:0});B.pay[p].n++;B.pay[p].t+=t;});
+  function bilanMois(k){var B=BIL[k];if(!B)return '';
+    function pc(nom,v){return '<div class="pc"><b>'+esc(nom)+'</b> '+eu(Math.round(v.t*100)/100)+'<small>'+v.n+' vente'+(v.n>1?'s':'')+'</small></div>';}
+    var ordre=['EXHALESSENCE','Créations','Autres'],ca=ordre.map(function(x){return pc(x,B.act[x]||{n:0,t:0});}).join('');
+    var cp=Object.keys(B.pay).sort(function(a,b){return a.localeCompare(b,'fr');}).map(function(x){return pc(x,B.pay[x]);}).join('');
+    return '<div class="vente bilan"><div class="vh"><b>Bilan du mois</b><b>'+eu(Math.round(B.t*100)/100)+'</b></div><div class="vh" style="font-weight:400"><small>Vendu par activité · '+B.n+' vente'+(B.n>1?'s':'')+'</small></div><div class="vpay">'+ca+'</div><div class="vh" style="font-weight:400"><small>Reçu par mode de paiement</small></div><div class="vpay">'+cp+'</div></div>';}
   function ligne(o,i){var tete='<b>'+esc(nomAff(o.nom||o.mail))+'</b> <span class="stat">'+esc(typeCmd(o))+'</span><small>'+esc(dfr(o.date||''))+' · '+eu(o.total)+' · '+esc(o.statut||'—')+'</small>';
     return repli(o.src+o.id,tete,function(){return o.src==='X'?bodyX(o,i):bodyS(o,i);});}
   items.forEach(function(it){
     var d=it.date||'',y=d.slice(0,4)||'?',m=d.slice(0,7);
     if(y!==an){an=y;mo='';h+='<h2 class="annee">'+esc(y)+'</h2>';}
-    if(m!==mo){mo=m;h+='<h3 class="mois">'+esc(MM[(+d.slice(5,7)||1)-1])+' <span>('+n[m]+')</span></h3>';}
+    if(m!==mo){mo=m;h+='<h3 class="mois">'+esc(MM[(+d.slice(5,7)||1)-1])+' <span>('+n[m]+')</span></h3>'+bilanMois(m);}
     if(!it.g){h+=ligne(all[it.i],it.i);return;}
     var tot=0,pay={};
     it.rows.forEach(function(i){var o=all[i],t=+o.total||0,p=payDe(o)||'Non précisé';tot+=t;(pay[p]=pay[p]||{n:0,t:0});pay[p].n++;pay[p].t+=t;});
