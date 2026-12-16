@@ -606,9 +606,31 @@ function dessiner(){
     else items.push({i:i,date:d});
   });
   items.forEach(function(it){var k=(it.date||'0000-00').slice(0,7);n[k]=(n[k]||0)+(it.g?it.rows.length:1);});
+  function nb(x){return +String(x).replace(/\s/g,'').replace(',','.')||0;}
+  function ventil(o){
+    var t=Math.round((+o.total||0)*100)/100,note=String(o.note||''),m=/Exh : ([\d\s.,]+) · Créa : ([\d\s.,]+)/.exec(note),E=0,C=0;
+    if(m){E=nb(m[1]);C=nb(m[2]);}
+    else{
+      var ty=String(typeCmd(o));
+      if(/exhal/i.test(ty)){E=t;}
+      else if(/cr[ée]ation|pl[aâ]tre/i.test(ty)){C=t;}
+      else{
+        var ex=0,cr=0,ok=false;
+        String(o.produits||'').split('\n').forEach(function(l){var q=/^\s*(\d+)\s*×\s*(.*?)\s+—\s+([\d\s.,]+)\s*€/.exec(l);if(!q)return;ok=true;var mt=(+q[1])*nb(q[3]),nm=q[2];
+          var crea=(/\([^)]*,[^)]*\)/.test(nm)||/\b(pot|vase|bougeoir|porte[- ]bougie|plateau|vide[- ]poche|bo[iî]te|coupelle|organisateur|cr[ée]ation|hybride|sillon)\b/i.test(nm))&&!/\b(P|R[ée]f\.?)\s?\d{2,3}[A-Z]?\b|\bml\b/i.test(nm);
+          if(crea)cr+=mt;else ex+=mt;});
+        if(ok){E=Math.round(Math.max(0,ex-(+o.remise||0))*100)/100;C=Math.round(cr*100)/100;}
+      }
+    }
+    return {E:E,C:C,A:Math.round((t-E-C)*100)/100};
+  }
   var BIL={};
-  all.forEach(function(o){var k=(o.date||'0000-00').slice(0,7),B=BIL[k]||(BIL[k]={t:0,n:0,act:{},pay:{}}),t=Math.round((+o.total||0)*100)/100,ty=String(typeCmd(o)),ac=/exhal/i.test(ty)?'EXHALESSENCE':(/cr[ée]ation|pl[aâ]tre/i.test(ty)?'Créations':'Autres'),p=payDe(o)||'Non précisé';
-    B.t+=t;B.n++;(B.act[ac]=B.act[ac]||{n:0,t:0});B.act[ac].n++;B.act[ac].t+=t;(B.pay[p]=B.pay[p]||{n:0,t:0});B.pay[p].n++;B.pay[p].t+=t;});
+  all.forEach(function(o){var k=(o.date||'0000-00').slice(0,7),B=BIL[k]||(BIL[k]={t:0,n:0,act:{'EXHALESSENCE':{n:0,t:0},'Créations':{n:0,t:0},'Autres':{n:0,t:0}},pay:{}}),t=Math.round((+o.total||0)*100)/100,v=ventil(o),p=payDe(o)||'Non précisé';
+    B.t+=t;B.n++;
+    if(v.E>0){B.act['EXHALESSENCE'].t+=v.E;B.act['EXHALESSENCE'].n++;}
+    if(v.C>0){B.act['Créations'].t+=v.C;B.act['Créations'].n++;}
+    if(Math.abs(v.A)>=0.01){B.act['Autres'].t+=v.A;B.act['Autres'].n++;}
+    (B.pay[p]=B.pay[p]||{n:0,t:0});B.pay[p].n++;B.pay[p].t+=t;});
   function bilanMois(k){var B=BIL[k];if(!B)return '';
     function pc(nom,v){return '<div class="pc"><b>'+esc(nom)+'</b> '+eu(Math.round(v.t*100)/100)+'<small>'+v.n+' vente'+(v.n>1?'s':'')+'</small></div>';}
     var ordre=['EXHALESSENCE','Créations','Autres'],ca=ordre.map(function(x){return pc(x,B.act[x]||{n:0,t:0});}).join('');

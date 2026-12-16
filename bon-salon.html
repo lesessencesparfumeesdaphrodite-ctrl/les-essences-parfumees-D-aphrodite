@@ -1583,6 +1583,14 @@ async function preparerImagePartage(o){
     imagePartage = { id: cleHaut(o), file: new File([blob], nomFichierFacture(o), { type: 'image/jpeg' }) };
   }catch(e){ imagePartage = { id: null, file: null }; }
 }
+function ventilationNote(o){
+  /* répartition exacte du bon : EXHALESSENCE (cases cochées, après promo) / créations — lue par le bilan du mois de Mon espace */
+  let ex = 0, cr = 0;
+  (o.lines||[]).forEach(l=>{ const t = (l.pu||0)*(l.qte||0); if(l.promo) ex += t; else cr += t; });
+  ex = Math.max(0, ex - (o.promoDiscount||0) - (o.remise||0));
+  const f = n => (Math.round(n*100)/100).toFixed(2).replace('.',',');
+  return 'Exh : ' + f(ex) + ' · Créa : ' + f(cr);
+}
 function carteVisiteTexte(){
   return 'Zulay MARQUES\nLes Essences Parfumées d\'Aphrodite\n69540 Irigny\n📞 06 22 41 84 63\n🌐 www.lesessencesparfumeesdaphrodite.fr\n✉️ les.essences.parfumees.d.aphrodite@gmail.com';
 }
@@ -2022,7 +2030,7 @@ async function syncPending(){
     await loadOrders();
     for(const o of orders){
       if(o.sync === true || o.sync === 'erreur') continue;
-      const r = await relais('/salon/enregistrer', { bon: Object.assign({}, o, { mail: o.email }) });
+      const r = await relais('/salon/enregistrer', { bon: Object.assign({}, o, { mail: o.email, note: ((o.note ? o.note + ' · ' : '') + ventilationNote(o)) }) });
       if(r.ok && r.j && r.j.ok){
         o.sync = true; o.numero = r.j.numero; o.numClient = r.j.numClient || ''; o.points = r.j.points; o.solde = r.j.solde; o.lienCompte = r.j.lien || ''; o.bonsCrees = r.j.bonsCrees || []; o.deja = !!r.j.deja;
         await saveOrders();
