@@ -1112,9 +1112,9 @@ async function submitForm(){
 
 function buildRecap(o, canal){
   /* Même texte pour le SMS et le mail : court, aéré, sans signature (la signature/carte est ajoutée par la messagerie). */
-  const ou = (o.event && o.event.trim()) ? ('à l\'occasion du « ' + o.event.trim() + ' »') : 'lors du marché';
+  const ou = (o.event && o.event.trim()) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
   let t = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\n`;
-  t += `Merci pour votre commande ${ou} le ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\n`;
+  t += `Merci pour votre commande${ou} ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\n`;
   t += `Vous trouverez en pièce jointe votre facture.\n\n`;
   if(o.sync === true && o.lienCompte){
     t += `Je vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\n`;
