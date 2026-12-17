@@ -292,7 +292,13 @@ var STX=['Nouvelle','Validée','En cours de commande','Expédiée','À récupér
 var REG=['','Virement','Carte bancaire','Espèces','PayPal','Chèque','Wero','Autre'];
 var all=[],msgC='',OUV={},FN={};
 function typeCmd(o){
-  if(o.origine==='Salon'){var mt=/Type : ([^·]+)/.exec(o.note||'');return mt?mt[1].trim():'Type à préciser';}
+  if(o.origine==='Salon'){
+    var mt=/Type : ([^·]+)/.exec(o.note||'');if(mt)return mt[1].trim();
+    var mk=/Exh : ([\d.,]+) · Créa : ([\d.,]+)(?: · Autre : ([\d.,]+))?/.exec(o.note||'');
+    if(mk){var ke=(+String(mk[1]).replace(/\s/g,'').replace(',','.')||0)>0,kc=(+String(mk[2]).replace(/\s/g,'').replace(',','.')||0)>0,ka=(+String(mk[3]||'0').replace(/\s/g,'').replace(',','.')||0)>0,kn=(ke?1:0)+(kc?1:0)+(ka?1:0);
+      if(kn>1)return 'Mixte';if(ke)return 'EXHALESSENCE';if(kc)return 'Création plâtre résine';if(ka)return 'Autre';}
+    if(!String(o.produits||'').trim())return 'Type à préciser';
+  }
   if(o.src==='X'||o.origine==='EXHALESSENCE')return 'EXHALESSENCE';
   var L=String(o.produits||'').split('\n').map(function(x){return x.trim();}).filter(Boolean),e=0,c=0;
   L.forEach(function(l){var cr=/\([^)]*,[^)]*\)/.test(l)||/\b(pot|vase|bougeoir|porte[- ]bougie|plateau|vide[- ]poche|bo[iî]te|coupelle|organisateur|cr[ée]ation|hybride|sillon)\b/i.test(l);if(cr&&!/\b(P|R[ée]f\.?)\s?\d{2,3}[A-Z]?\b|\bml\b/i.test(l))c++;else e++;});
@@ -611,7 +617,7 @@ function dessiner(){
   items.forEach(function(it){var k=(it.date||'0000-00').slice(0,7);n[k]=(n[k]||0)+(it.g?it.rows.length:1);});
   function nb(x){return +String(x).replace(/\s/g,'').replace(',','.')||0;}
   function ventil(o){
-    var t=Math.round((+o.total||0)*100)/100,note=String(o.note||''),m=/Exh : ([\d\s.,]+) · Créa : ([\d\s.,]+)(?: · Autre : ([\d\s.,]+))?/.exec(note),E=0,C=0,Au=0;
+    var t=Math.round((+o.total||0)*100)/100,note=String(o.note||''),m=/Exh : ([\d.,]+) · Créa : ([\d.,]+)(?: · Autre : ([\d.,]+))?/.exec(note),E=0,C=0,Au=0;
     if(m){E=nb(m[1]);C=nb(m[2]);Au=m[3]?nb(m[3]):0;}
     else{
       var ty=String(typeCmd(o));

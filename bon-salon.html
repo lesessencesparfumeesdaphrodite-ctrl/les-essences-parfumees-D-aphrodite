@@ -475,6 +475,9 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
   .line-hdr{display:grid;grid-template-columns:1.3fr .6fr .4fr .5fr .8fr 26px;gap:6px;font-size:10.5px;color:var(--text-soft);padding:0 2px 5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;}
   .line-row{display:grid;grid-template-columns:1.3fr .6fr .4fr .5fr .8fr 26px;gap:6px;align-items:center;margin-bottom:7px;}
   .line-row input[type=text], .line-row input[type=number]{padding:9px 10px;font-size:13.5px}
+  .cat-pills{display:inline-flex;gap:4px;margin-right:8px}
+  .cat-pills button{border:1.5px solid var(--gold);background:#fff;color:var(--gold);border-radius:14px;padding:4px 10px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit}
+  .cat-pills button.on{background:var(--gold);color:#fff}
   .line-promo{display:flex;align-items:center;justify-content:center}
   .line-promo input{width:22px;height:22px;accent-color:var(--gold);cursor:pointer}
   .line-promo{gap:6px;cursor:pointer}
@@ -830,7 +833,7 @@ function addLine(prod='', pu='', qte=1, promo=false){
     <label class="line-promo"><input type="checkbox" ${promo ? 'checked' : ''} onchange="exhLine(this)" title="Produit EXHALESSENCE (éligible à la promo)"><span class="promo-txt">Exhalessence</span></label>
     <div class="line-total">0,00 €</div>
     <button class="line-del" onclick="removeLine('${id}')">✕</button>
-    <div class="line-flags"><label><input type="checkbox" class="fl-remis" checked onchange="flagLine(this)"> Remis</label><label><input type="checkbox" class="fl-cmd" onchange="flagLine(this)"> À commander</label><label><input type="checkbox" class="fl-home" onchange="typeLine(this)"> Gamme Home</label><label><input type="checkbox" class="fl-duo" onchange="typeLine(this)"> Duo / coffret</label><label><input type="checkbox" class="fl-autre" onchange="autreLine(this)"> Autre produit</label></div>
+    <div class="line-flags"><span class="cat-pills" role="group" aria-label="Type de produit"><button type="button" class="cat-e" onclick="setCat(this,'E')">Exhalessence</button><button type="button" class="cat-c" onclick="setCat(this,'C')">Création</button><button type="button" class="cat-a" onclick="setCat(this,'A')">Autre</button></span><label><input type="checkbox" class="fl-remis" checked onchange="flagLine(this)"> Remis</label><label><input type="checkbox" class="fl-cmd" onchange="flagLine(this)"> À commander</label><label><input type="checkbox" class="fl-home" onchange="typeLine(this)"> Gamme Home</label><label><input type="checkbox" class="fl-duo" onchange="typeLine(this)"> Duo / coffret</label><label><input type="checkbox" class="fl-autre" onchange="autreLine(this)"> Autre produit</label></div>
   `;
   box.appendChild(row);
   calcTotals();
@@ -839,6 +842,22 @@ function flagLine(el){
   const row = el.closest('.line-row');
   if(el.checked){ row.querySelector(el.classList.contains('fl-remis') ? '.fl-cmd' : '.fl-remis').checked = false; }
   else { row.querySelector(el.classList.contains('fl-remis') ? '.fl-cmd' : '.fl-remis').checked = true; }
+}
+function setCat(btn, c){
+  /* choix visible Exhalessence / Création / Autre : pilote les cases déjà en place */
+  const row = btn.closest('.line-row');
+  const exh = row.querySelector('.line-promo input'), au = row.querySelector('.fl-autre');
+  if(c === 'E'){ exh.checked = true; au.checked = false; }
+  else if(c === 'C'){ exh.checked = false; au.checked = false; row.querySelector('.fl-home').checked = false; row.querySelector('.fl-duo').checked = false; }
+  else { exh.checked = false; au.checked = true; row.querySelector('.fl-home').checked = false; row.querySelector('.fl-duo').checked = false; }
+  calcTotals();
+}
+function majCats(){
+  document.querySelectorAll('.line-row').forEach(row=>{
+    const e = row.querySelector('.line-promo input').checked, a = !e && !!(row.querySelector('.fl-autre') || {}).checked;
+    const st = e ? 'E' : a ? 'A' : 'C';
+    ['E','C','A'].forEach(k=>{ const b = row.querySelector('.cat-' + k.toLowerCase()); if(b){ b.classList.toggle('on', st === k); b.setAttribute('aria-pressed', String(st === k)); } });
+  });
 }
 function exhLine(el){
   /* Exhalessence coché : ce n'est plus un « autre produit » */
@@ -1000,6 +1019,7 @@ function calcTotals(manualRemise){
     }
   });
   document.getElementById('totCommande').textContent = eur(total);
+  majCats();
 
   const mode = promoMode();
   const promoBrut = computePromoDiscount(promoUnits, mode);
