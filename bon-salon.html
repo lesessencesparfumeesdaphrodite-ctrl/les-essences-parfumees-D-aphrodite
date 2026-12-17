@@ -661,6 +661,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div class="promo-hint" id="redHint" style="display:none"></div>
         <div class="trow"><span>🎟️ Code de réduction</span><span style="display:flex;gap:6px;align-items:center"><input type="text" id="f-code" placeholder="ROUE-XXXX" autocapitalize="characters" autocomplete="off" aria-label="Code de réduction" style="width:130px" onkeydown="if(event.key==='Enter'){event.preventDefault();appliquerCode();}"><button type="button" onclick="appliquerCode()" style="padding:9px 14px;border:1.5px solid var(--gold);border-radius:12px;background:#fff;font-weight:700;color:inherit">OK</button></span></div>
         <div id="codeBox" style="display:none;margin:2px 0 8px"><div class="promo-hint" id="codeHint" role="status" style="display:block"></div><div id="codeLots" style="display:none;margin-top:6px"><label for="f-codelot" style="font-size:13px">Quel cadeau a-t-elle gagné ?</label> <select id="f-codelot" onchange="choisirLotCode()" aria-label="Cadeau gagné à la roue" style="max-width:100%"><option value="">Choisir…</option></select></div></div>
+        <div class="trow"><span>🏷️ Offre (sur la facture)</span><input type="text" id="f-offre" placeholder="Facultatif : ex. 2 produits, le 3ᵉ à -50 %" oninput="calcTotals()" style="width:60%;text-align:left"></div>
         <div class="trow"><span>🎁 Cadeau offert</span><input type="text" id="f-cadeau" placeholder="Ex : bandeau cheveux" style="width:60%;text-align:left"></div>
         <div class="trow"><span>Frais de port</span><input type="number" id="f-port" value="0" step="0.5" oninput="calcTotals(true)"> €</div>
         <div class="liv-box">
@@ -932,6 +933,23 @@ function onPayChange(){
 }
 
 let remiseAuto = false;
+let detailRemiseTxt = [];
+function detailPromo(un, mode){
+  /* texte de la remise : quelle offre, sur quel produit (le moins cher est celui qui est remisé) */
+  const asc = a => a.slice().sort((x,y)=> x.p - y.p), std = asc(un.std), home = asc(un.home), out = [];
+  const ligne = (t, u, k) => t + ' : ' + (u.n || 'produit') + ' (-' + eur(Math.round(u.p*k*100)/100) + ')';
+  if(mode === 'bf'){
+    for(let i=0; i<Math.floor(std.length/2); i++) out.push(ligne('Black Friday - 1 produit acheté, le 2ᵉ à -50 %', std[i], 0.5));
+    for(let i=0; i<Math.floor(home.length/2); i++) out.push(ligne('Gamme Home - 1 produit acheté, le 2ᵉ à -20 %', home[i], 0.2));
+  } else if(mode === 'noel'){
+    const nFree = Math.floor(std.length/6), nHalf = (std.length % 6) >= 3 ? 1 : 0;
+    for(let i=0; i<nFree; i++) out.push(ligne('5 produits achetés, le 6ᵉ offert', std[i], 1));
+    for(let i=nFree; i<nFree+nHalf; i++) out.push(ligne('2 produits achetés, le 3ᵉ à -50 %', std[i], 0.5));
+    for(let i=0; i<Math.floor(home.length/3); i++) out.push(ligne('Gamme Home - 2 produits achetés, le 3ᵉ à -25 %', home[i], 0.25));
+    un.duo.forEach(u=> out.push(ligne('Duo / coffret -10 %', u, 0.1)));
+  }
+  return out;
+}
 function promoMode(){
   const pm = (document.getElementById('f-promomode') || {}).value;
   if(pm === 'noel') return 'noel';
@@ -967,7 +985,7 @@ function calcTotals(manualRemise){
   if(manualRemise) remiseAuto = false;
   const rows = document.querySelectorAll('.line-row');
   let total = 0;
-  const promoUnits = { std: [], home: [], duo: [] };
+  const promoUnits = { std: [], home: [], duo: [] }, promoNoms = { std: [], home: [], duo: [] };
   rows.forEach(row=>{
     const inputs = row.querySelectorAll('input');
     const pu = parseFloat(inputs[1].value) || 0;
@@ -978,7 +996,7 @@ function calcTotals(manualRemise){
     total += lineTot;
     if(isPromo && pu > 0){
       const cat = row.querySelector('.fl-duo').checked ? 'duo' : row.querySelector('.fl-home').checked ? 'home' : 'std';
-      for(let i=0; i<qte; i++) promoUnits[cat].push(pu);
+      for(let i=0; i<qte; i++){ promoUnits[cat].push(pu); promoNoms[cat].push({ p: pu, n: inputs[0].value.trim() }); }
     }
   });
   document.getElementById('totCommande').textContent = eur(total);
@@ -1027,6 +1045,12 @@ function calcTotals(manualRemise){
   }
   const finalTotal = total - promoDiscount - remise - redLibre + port;
   document.getElementById('totFinal').textContent = eur(finalTotal);
+  detailRemiseTxt = [];
+  const off = ((document.getElementById('f-offre') || {}).value || '').trim(); if(off) detailRemiseTxt.push(off);
+  if(promoDiscount > 0) detailPromo(promoNoms, mode).forEach(t=> detailRemiseTxt.push(t));
+  if(remise > 0) detailRemiseTxt.push('Remise fidélité : -' + eur(remise));
+  if(redLibre > 0) detailRemiseTxt.push('Réduction : -' + eur(redLibre));
+  if(codeLotAppliquee) detailRemiseTxt.push('Cadeau de la roue : ' + codeLotAppliquee);
   return {total, promoDiscount, remise: Math.round((remise + redLibre) * 100) / 100, port, finalTotal};
 }
 // track manual edits to remise separately from auto-calc triggers
@@ -1098,6 +1122,7 @@ async function submitForm(){
     lines,
     total: totals.total, promoDiscount: totals.promoDiscount, remise: totals.remise, port: totals.port, montantTotal: totals.finalTotal,
     codeReduc: codeAppliquee, codeLot: codeLotAppliquee,
+    detailRemise: detailRemiseTxt.slice(),
     livraison: livValue(),
     livMode: livValue() === 'expedier' ? 'relais' : '',
     relais: livValue() === 'expedier' ? document.getElementById('f-relais').value.trim() : '',
@@ -1159,10 +1184,20 @@ async function envoyerMail(e){
   openExternal(`mailto:${o.email}?subject=${encodeURIComponent("Votre commande — Les Essences Parfumées d'Aphrodite")}&body=${encodeURIComponent(buildRecap(o,'mail'))}`);
 }
 
+function ecrireBloc(ctx, texte, x, y, maxW, lh){
+  /* écrit un texte sur plusieurs lignes si nécessaire ; renvoie le nouveau y */
+  let ligne = '';
+  texte.split(' ').forEach(m=>{
+    const essai = ligne ? ligne + ' ' + m : m;
+    if(ctx.measureText(essai).width > maxW && ligne){ ctx.fillText(ligne, x, y); y += lh; ligne = m; } else ligne = essai;
+  });
+  if(ligne){ ctx.fillText(ligne, x, y); y += lh; }
+  return y;
+}
 function modeLivraisonTexte(o){
   if(o.livraison === 'marche') return 'Remis sur place';
   if(o.livraison === 'main') return 'Remis en main propre à Irigny';
-  return 'Livraison en point relais';
+  return 'Expédié en point relais' + (o.relais ? ' : ' + o.relais : '');
 }
 
 function fideliteLignes(o){
@@ -1322,7 +1357,13 @@ function generateOrderPDF(o){
   /* ---- Pied ---- */
   doc.setFont('helvetica','normal'); doc.setFontSize(9.5); doc.setTextColor(...dark);
   doc.text(`Règlement : ${o.paiement || 'à convenir'}`, mx, y); y += 6;
-  doc.text(`Mode de livraison : ${modeLivraisonTexte(o)}`, mx, y); y += 6;
+  doc.splitTextToSize(`Mode de livraison : ${modeLivraisonTexte(o)}`, 170).forEach(t=>{ doc.text(t, mx, y); y += 5.5; });
+  if((o.detailRemise||[]).length){
+    doc.setFont('helvetica','bold'); doc.setTextColor(...gold); doc.text('Détail de la remise', mx, y); y += 5.5;
+    doc.setFont('helvetica','normal'); doc.setTextColor(...dark);
+    o.detailRemise.forEach(t=>{ doc.splitTextToSize('• ' + t, 170).forEach(l=>{ doc.text(l, mx, y); y += 5; }); });
+    y += 1;
+  }
   if(o.note){ doc.text(`Notes : ${o.note}`, mx, y); y += 6; }
   const fid = fideliteLignes(o);
   if(fid.length){
@@ -1472,7 +1513,13 @@ function drawOrderToCanvas(ctx, o, W, logoImg){
 
   ctx.textAlign = 'left'; ctx.fillStyle = dark; ctx.font = '19px Helvetica, Arial, sans-serif';
   ctx.fillText(`Règlement : ${o.paiement || 'à convenir'}`, mx, y); y += 28;
-  ctx.fillText(`Mode de livraison : ${modeLivraisonTexte(o)}`, mx, y); y += 28;
+  y = ecrireBloc(ctx, `Mode de livraison : ${modeLivraisonTexte(o)}`, mx, y, 700, 28);
+  if((o.detailRemise||[]).length){
+    ctx.fillStyle = gold; ctx.font = 'bold 19px Helvetica, Arial, sans-serif'; ctx.fillText('Détail de la remise', mx, y); y += 28;
+    ctx.fillStyle = dark; ctx.font = '18px Helvetica, Arial, sans-serif';
+    o.detailRemise.forEach(t=>{ y = ecrireBloc(ctx, '• ' + t, mx, y, 700, 26); });
+    ctx.font = '19px Helvetica, Arial, sans-serif';
+  }
   if(o.note){ ctx.fillText(`Notes : ${o.note}`, mx, y); y += 28; }
   const fid = fideliteLignes(o);
   if(fid.length){
@@ -1742,6 +1789,7 @@ function resetForm(){
   if(document.getElementById('f-redval')) document.getElementById('f-redval').value = '';
   if(document.getElementById('f-redunit')) document.getElementById('f-redunit').value = 'eur';
   if(document.getElementById('f-cadeau')) document.getElementById('f-cadeau').value = '';
+  if(document.getElementById('f-offre')) document.getElementById('f-offre').value = '';
   document.querySelectorAll('input[name=liv]').forEach(r=>r.checked = (r.value === 'marche'));
   document.getElementById('f-relais').value = '';
   onLivChange();
@@ -2046,7 +2094,7 @@ async function syncPending(){
     await loadOrders();
     for(const o of orders){
       if(o.sync === true || o.sync === 'erreur') continue;
-      const r = await relais('/salon/enregistrer', { bon: Object.assign({}, o, { mail: o.email, note: ((o.note ? o.note + ' · ' : '') + ventilationNote(o)) }) });
+      const r = await relais('/salon/enregistrer', { bon: Object.assign({}, o, { mail: o.email, note: ((o.note ? o.note + ' · ' : '') + ventilationNote(o) + ((o.detailRemise||[]).length ? ' · Remise : ' + o.detailRemise.join(' | ').replace(/·/g,'-') : '')) }) });
       if(r.ok && r.j && r.j.ok){
         o.sync = true; o.numero = r.j.numero; o.numClient = r.j.numClient || ''; o.points = r.j.points; o.solde = r.j.solde; o.lienCompte = r.j.lien || ''; o.bonsCrees = r.j.bonsCrees || []; o.deja = !!r.j.deja;
         await saveOrders();
