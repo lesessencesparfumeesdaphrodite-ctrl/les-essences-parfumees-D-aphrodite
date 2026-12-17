@@ -624,6 +624,7 @@ function dessiner(){
       var ty=String(typeCmd(o));
       if(/exhal/i.test(ty)){E=t;}
       else if(/cr[ée]ation|pl[aâ]tre/i.test(ty)){C=t;}
+      else if(/^autre/i.test(ty)){}
       else{
         var ex=0,cr=0,ok=false;
         String(o.produits||'').split('\n').forEach(function(l){var q=/^\s*(\d+)\s*×\s*(.*?)\s+—\s+([\d\s.,]+)\s*€/.exec(l);if(!q)return;ok=true;var mt=(+q[1])*nb(q[3]),nm=q[2];
