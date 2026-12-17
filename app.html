@@ -399,7 +399,7 @@ function bodySalon(o,i){
   +' <button class="petit sec2" type="button" id="ct-'+i+'" onclick="contactBon('+i+')">📇 Ajouter à mes contacts</button>'
  +' <button class="petit sec2" type="button" id="ann-'+i+'" onclick="annulerV('+i+')">🗑️ Annuler cette vente</button>'
   +'<div class="envoi"><p>Envoyer le récapitulatif de la commande (enregistrez d\'abord vos corrections) :</p>'
-  +(sms?'<a class="petit sec2" href="'+esc(sms)+'">SMS</a>':'')+(ml?'<a class="petit sec2" href="'+esc(ml)+'">E-mail</a>':'')+'<button class="petit sec2" type="button" onclick="copRec('+i+',this)">Copier le message</button>'
+  +'<button class="petit" type="button" id="to-'+i+'" onclick="toutBon('+i+')">📤 Tout envoyer (message + facture + carte)</button> '+'<button class="petit sec2" type="button" onclick="relancer('+i+')">🔔 Relancer'+(relances(o).length?' ('+relances(o).length+' déjà faite'+(relances(o).length>1?'s':'')+')':'')+'</button> '+(sms?'<a class="petit sec2" href="'+esc(sms)+'">SMS (texte seul)</a>':'')+(ml?'<a class="petit sec2" href="'+esc(ml)+'">E-mail</a>':'')+'<button class="petit sec2" type="button" onclick="copRec('+i+',this)">Copier le message</button>'
   +(sms||ml?'':'<p>Pas de téléphone ni d\'e-mail : ajoutez-les ci-dessus pour envoyer directement.</p>')+'</div></div>';
 }
 function annulerV(i){var o=all[i];if(!o)return;var b=document.getElementById('ann-'+i);if(!b)return;
@@ -409,6 +409,68 @@ function annulerV(i){var o=all[i];if(!o)return;var b=document.getElementById('an
 function saveV(i){var o=all[i];if(!o)return;var b={id:o.id,prenom:g('v-pr-'+i),nom:g('v-no-'+i),mail:g('v-ma-'+i),tel:g('v-te-'+i),date:g('v-da-'+i),lieu:g('v-li-'+i),total:g('v-to-'+i),paiement:g('v-pa-'+i),type:g('v-ty-'+i),produits:(function(){var p=g('v-pd-'+i),c=g('v-ca-'+i).trim();return c?(p.replace(/\s+$/,'')+(p.trim()?'\n':'')+'1 × 🎁 Cadeau offert : '+c+' — 0 € — ✔ Remis'):p;})(),statut:g('v-st-'+i),suivi:g('v-su-'+i),detail:g('v-dt-'+i)};
   msgC='Enregistrement…';dessiner();
   post('/app/vente-maj',b).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Corrections enregistrées.'+(r.j.mailsEnvoyes?' Le mail est parti au/à la client(e).':'');chargerCmd();});}
+
+
+/* ---- Tout envoyer en un seul message (texte + facture + carte de visite) et relances ---- */
+var MODE_TOUT=null,PRET=null;
+function textesTout(o){var l=lieuDe(o),pn=scinder(o.nom)[0];l=/^commande/i.test(l)?'':l;
+  var ou=l?' à l\'occasion du « '+l+' » le':' du';
+  var haut='Bonjour'+(pn?' '+pn:'')+',\n\nMerci pour votre commande'+ou+' '+dfr(o.date)+' chez Les Essences Parfumées d\'Aphrodite.\n\nVous trouverez ci-dessous votre facture.';
+  var bas=(o.lienCompte?'Je vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur ce lien (vos informations sont déjà pré-remplies) :\n\n':'')+'Merci pour votre confiance, à très vite ! 🤍';
+  return {haut:haut,bas:bas};}
+function lignesTxt(cx,texte,maxW){var out=[];
+  texte.split('\n').forEach(function(par){if(par===''){out.push('');return;}var l='';
+    par.split(' ').forEach(function(m){var es=l?l+' '+m:m;if(cx.measureText(es).width>maxW&&l){out.push(l);l=m;}else l=es;});out.push(l);});
+  return out;}
+function chargerImg(src){return new Promise(function(res){var im=new Image();im.onload=function(){res(im);};im.onerror=function(){res(null);};im.src=src;});}
+function nomFichierTout(o){var p=scinder(o.nom);return 'Facture_'+(((p[0]||'')+'_'+(p[1]||'')).replace(/[^\wÀ-ÿ-]+/g,'_').replace(/^_+|_+$/g,'')||'vente')+'_'+(o.date||'')+'.jpg';}
+function envoyerFichier(o,file,fin){
+  var lien=o.lienCompte||'';
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    var d={files:[file],title:'Votre facture — Les Essences Parfumées d\'Aphrodite'};if(lien)d.text=lien;
+    navigator.share(d).then(function(){PRET=null;fin('✅ Envoyé');},function(e){
+      if(e&&e.name==='AbortError'){PRET=null;fin('Envoi annulé');return;}
+      PRET={id:o.id,file:file,o:o};fin('📤 Prêt : appuyez encore une fois sur « Tout envoyer »');});
+    return;}
+  var t=recap(o);
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t);}catch(e){}
+  var a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();document.body.removeChild(a);
+  fin('Partage impossible ici : message copié + facture enregistrée. Collez et joignez.');}
+function partagerTout(bl,o,fin){
+  var u=URL.createObjectURL(bl);
+  Promise.all([chargerImg(u),chargerImg('carte-visite.jpg')]).then(function(r){
+    var fac=r[0],carte=r[1];URL.revokeObjectURL(u);
+    if(!fac){fin('⚠️ Image impossible');return;}
+    var W=fac.width,M=40,FS=28,LH=40,t=textesTout(o),F=FS+'px Arial, Helvetica, sans-serif',mz=document.createElement('canvas').getContext('2d');
+    mz.font=F;
+    var lh=lignesTxt(mz,t.haut,W-2*M),lb=lignesTxt(mz,t.bas,W-2*M),hH=lh.length*LH+50,hB=lb.length*LH+50,hC=carte?Math.round(W*carte.height/carte.width):0;
+    var cv=document.createElement('canvas');cv.width=W;cv.height=hH+fac.height+hB+hC+(carte?10:0);
+    var cx=cv.getContext('2d');cx.fillStyle='#FFFDF9';cx.fillRect(0,0,cv.width,cv.height);
+    cx.fillStyle='#3A3A3A';cx.font=F;cx.textBaseline='alphabetic';
+    lh.forEach(function(l,k){cx.fillText(l,M,40+(k+1)*LH-10);});
+    cx.drawImage(fac,0,hH);var y2=hH+fac.height;
+    lb.forEach(function(l,k){cx.fillText(l,M,y2+20+(k+1)*LH-10);});
+    if(carte)cx.drawImage(carte,0,y2+hB+10,W,hC);
+    cv.toBlob(function(b2){if(!b2){fin('⚠️ Image impossible');return;}
+      envoyerFichier(o,new File([b2],nomFichierTout(o),{type:'image/jpeg'}),fin);},'image/jpeg',0.92);
+  });}
+function toutBon(i){var o=all[i];if(!o)return;
+  if(PRET&&PRET.id===o.id){var b=document.getElementById('to-'+i),t0=b?b.textContent:'';
+    envoyerFichier(o,PRET.file,function(m){if(b){b.textContent=m;setTimeout(function(){b.textContent=t0;},4500);}});return;}
+  imageBon(i,true);}
+function relances(o){try{return JSON.parse(localStorage.getItem('rel_'+(o.numero||o.id))||'[]');}catch(e){return [];}}
+function msgRelance(o){var pn=scinder(o.nom)[0];
+  return 'Bonjour'+(pn?' '+pn:'')+',\n\nJe me permets de vous rappeler que votre commande est arrivée et qu\'elle est toujours à votre disposition à Irigny. N\'oubliez pas de venir la récupérer.\n\nAppelez-moi ou envoyez-moi un SMS pour me dire quand vous souhaitez passer.\n\nBelle journée ! 🤍\nZulay — Les Essences Parfumées d\'Aphrodite';}
+function relancer(i){var o=all[i];if(!o)return;var tel=String(o.tel||'').replace(/\s/g,'');
+  if(!tel){msgC='⚠️ Pas de numéro de téléphone pour cette cliente : ajoutez-le dans sa commande.';dessiner();return;}
+  try{var L=relances(o);L.push(new Date().toISOString().slice(0,10));localStorage.setItem('rel_'+(o.numero||o.id),JSON.stringify(L));}catch(e){}
+  location.href='sms:'+encodeURIComponent(tel)+'?body='+encodeURIComponent(msgRelance(o));}
+function listeRelance(){
+  var L=[];all.forEach(function(o,i){if(o.statut==='Prête'&&o.src!=='X')L.push(i);});
+  if(!L.length)return '';
+  return '<div class="vente"><div class="vh"><b>🔔 À relancer</b><small>'+L.length+' commande'+(L.length>1?'s':'')+' prête'+(L.length>1?'s':'')+', pas encore récupérée'+(L.length>1?'s':'')+'</small></div>'
+   +L.map(function(i){var o=all[i],r=relances(o),dr=r.length?' · dernière relance '+dfr(r[r.length-1])+' ('+r.length+')':' · jamais relancée';
+     return '<div class="envoi" style="padding:8px 12px;margin:0"><p style="margin:0 0 6px"><b>'+esc(nomAff(o.nom||o.mail))+'</b><br><small>'+esc(dfr(o.date||''))+' · '+eu(o.total)+esc(dr)+'</small></p><button class="petit" type="button" onclick="relancer('+i+')">🔔 Relancer par SMS</button></div>';}).join('')+'</div>';}
 
 /* ---- impression / PDF : justificatifs ---- */
 function lignesProd(o){return String(o.produits||'').split('\n').map(function(x){return x.replace(/\s—\s✔ Remis\s*$/,'').replace(/\s—\s⏳ À COMMANDER\s*$/,' (à commander)').trim();}).filter(Boolean);}
@@ -453,8 +515,8 @@ function contactBon(i){var o=all[i];if(!o)return;
     if(b){b.textContent='✅ Fichier contact téléchargé : ouvrez-le';setTimeout(function(){b.textContent=t0;},5000);}}
   catch(e){if(b){b.textContent='⚠️ Impossible';setTimeout(function(){b.textContent=t0;},3500);}}
 }
-function imageBon(i){var o=all[i];if(!o)return;
-  var b=document.getElementById('jp-'+i),t0=b?b.textContent:'';
+function imageBon(i,tout){var o=all[i];if(!o)return;MODE_TOUT=tout?o:null;
+  var b=document.getElementById((tout?'to-':'jp-')+i),t0=b?b.textContent:'';
   if(b)b.textContent='⏳ Création de l\'image…';
   function fin(m){if(b){b.textContent=m;setTimeout(function(){b.textContent=t0;},4500);}}
   var lg=null,cl=null,pret=0;
@@ -597,6 +659,7 @@ function dessinerBon(o,logo,cl,fin){
     var x=cv.getContext('2d');x.fillStyle='#FFFDF9';x.fillRect(0,0,cv.width,cv.height);dessin(x);
     cv.toBlob(function(bl){
       if(!bl){fin('⚠️ Image impossible');return;}
+      if(MODE_TOUT){var oo=MODE_TOUT;MODE_TOUT=null;partagerTout(bl,oo,fin);return;}
       var u=URL.createObjectURL(bl),a=document.createElement('a');
       var nf=((prenom+'_'+nomF).replace(/[^\wÀ-ÿ-]+/g,'_').replace(/^_+|_+$/g,''))||'vente';
       a.href=u;a.download='Facture_'+nf+'_'+(o.date||'')+'.jpg';
@@ -703,7 +766,7 @@ function dessiner(){
       +blocAC(it.rows)
       +'<div class="vh"><b>Total</b><b>'+eu(Math.round(tot*100)/100)+'</b></div><div class="vpay">'+chips+'</div></div>';
   });
-  document.getElementById('liste').innerHTML='<h2 class="titre-g">Commandes</h2><button class="petit" onclick="ouvrirAjout()">➕ Ajouter une vente</button>'+formAjout()+(msgC?'<p class="msg" role="status">'+esc(msgC)+'</p>':'')+(all.length||msgC?'':'<p class="vide">Aucune commande pour le moment.</p>')+'<div class="boite" style="padding:6px 8px">'+h+'</div><button class="petit sec" onclick="aller(\'commandes\')">↻ Actualiser</button>';
+  document.getElementById('liste').innerHTML='<h2 class="titre-g">Commandes</h2><button class="petit" onclick="ouvrirAjout()">➕ Ajouter une vente</button>'+formAjout()+listeRelance()+(msgC?'<p class="msg" role="status">'+esc(msgC)+'</p>':'')+(all.length||msgC?'':'<p class="vide">Aucune commande pour le moment.</p>')+'<div class="boite" style="padding:6px 8px">'+h+'</div><button class="petit sec" onclick="aller(\'commandes\')">↻ Actualiser</button>';
 }
 function g(id){return document.getElementById(id).value;}
 function saveS(i){var o=all[i];if(!o)return;msgC='Enregistrement…';dessiner();
