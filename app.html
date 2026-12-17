@@ -338,7 +338,7 @@ function lieuDe(o){var m=/Marché\/Salon : ([^·]+)/.exec(o.note||'');var v=m?m[
 function payDe(o){if(o.paiement)return String(o.paiement).trim();var m=/Règlement : ([^·]+)/.exec(o.note||'');return m?m[1].trim():'';}
 function scinder(n){n=String(n||'').trim();if(!n||/^Client\(e\) de passage$/i.test(n))return['',''];var t=n.split(/\s+/),k=-1;var MJ=function(x){return x.length>1&&x===x.toUpperCase()&&/[A-ZÀ-Ý]/.test(x);};if(t.length>1&&MJ(t[0])&&!t.slice(1).some(MJ))return[t.slice(1).join(' '),t[0]];for(var j=1;j<t.length;j++){if(t[j].length>1&&t[j]===t[j].toUpperCase()&&/[A-ZÀ-Ý]/.test(t[j])){k=j;break;}}if(k<0)return[t[0],t.slice(1).join(' ')];return[t.slice(0,k).join(' '),t.slice(k).join(' ')];}
 function recap(o){
-  var pn=scinder(o.nom)[0],l=lieuDe(o),pr=String(o.produits||'').split('\n').map(function(x){return x.replace(/\s—\s✔ Remis\s*$/,'').replace(/\s—\s⏳ À COMMANDER\s*$/,' (à commander)').trim();}).filter(Boolean).join('\n');
+  var pn=scinder(o.nom)[0],l=lieuDe(o),l=/^commande/i.test(l)?'':l,pr=String(o.produits||'').split('\n').map(function(x){return x.replace(/\s—\s✔ Remis\s*$/,'').replace(/\s—\s⏳ À COMMANDER\s*$/,' (à commander)').trim();}).filter(Boolean).join('\n');
   return 'Bonjour'+(pn?' '+pn:'')+',\n\nMerci pour votre commande'+(l?' à l\'occasion du « '+l+' » le ':' du ')+dfr(o.date)+' chez Les Essences Parfumées d\'Aphrodite.\n\nVous trouverez en pièce jointe votre facture.'+(o.lienCompte?'\n\nJe vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur ce lien (vos informations sont déjà pré-remplies) :\n'+o.lienCompte:'')+'\n\nMerci pour votre confiance, à très vite ! 🤍';
 }
 function copRec(i,b){var t=recap(all[i]);function ok(){b.textContent='Copié ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){});}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(a);}}
@@ -397,8 +397,8 @@ function lancerImpression(html){
 }
 function imprimerMarche(k){var G=GR[k];if(!G)return;var idx=G.rows.slice().sort(function(a,b){return (all[a].date||'').localeCompare(all[b].date||'')||String(all[a].numero).localeCompare(String(all[b].numero));});
   var d=G.min&&G.min!==G.max?dfr(G.min)+' au '+dfr(G.max):dfr(G.max);
-  lancerImpression(docRecap('Récapitulatif des ventes — '+(G.lieu||'Marché / salon'),'Lieu : '+(G.lieu||'non précisé')+' · Date : '+d,idx));}
-function imprimerBon(i){var o=all[i];if(!o)return;lancerImpression(docRecap('Bon de commande '+(o.numero||''),'Lieu : '+(lieuDe(o)||'non précisé')+' · Date : '+dfr(o.date),[i]));}
+  lancerImpression(docRecap('Récapitulatif des ventes — '+(G.lieu||'Commande directe'),'Lieu : '+(G.lieu||'commande directe')+' · Date : '+d,idx));}
+function imprimerBon(i){var o=all[i];if(!o)return;lancerImpression(docRecap('Bon de commande '+(o.numero||''),'Lieu : '+(lieuDe(o)||'commande directe')+' · Date : '+dfr(o.date),[i]));}
 /* ---- image JPEG du bon (à joindre à un SMS ou un mail) ---- */
 function contactBon(i){var o=all[i];if(!o)return;
   var g2=function(id){var e=document.getElementById(id);return e?e.value.trim():'';};
@@ -609,7 +609,7 @@ function dessiner(){
   var h='',an='',mo='',n={},items=[],grp={};GR={};
   all.forEach(function(o,i){
     var d=o.date||'';
-    if(o.origine==='Salon'){var l=lieuDe(o),k=(l?l.toLowerCase().replace(/\s+/g,' '):'~'+d)+'|'+d.slice(0,4),G=grp[k];
+    if(o.origine==='Salon'){var l=lieuDe(o);if(/^commande/i.test(l))l='';var k=(l?l.toLowerCase().replace(/\s+/g,' '):'~'+d)+'|'+d.slice(0,4),G=grp[k];
       if(!G){G=grp[k]=GR['g'+items.length]={g:1,key:'g'+items.length,lieu:l,date:d,min:d,max:d,rows:[]};items.push(G);}
       G.rows.push(i);if(d>G.max)G.max=d;if(d&&(!G.min||d<G.min))G.min=d;}
     else items.push({i:i,date:d});
@@ -656,7 +656,7 @@ function dessiner(){
     it.rows.forEach(function(i){var o=all[i],t=+o.total||0,p=payDe(o)||'Non précisé';tot+=t;(pay[p]=pay[p]||{n:0,t:0});pay[p].n++;pay[p].t+=t;});
     var dates=it.min&&it.min!==it.max?dfr(it.min)+' → '+dfr(it.max):dfr(it.max);
     var chips=Object.keys(pay).sort(function(a,b){return a.localeCompare(b,'fr');}).map(function(p){return '<div class="pc"><b>'+esc(p)+'</b> '+eu(Math.round(pay[p].t*100)/100)+'<small>'+pay[p].n+' vente'+(pay[p].n>1?'s':'')+'</small></div>';}).join('');
-    h+='<div class="vente"><div class="vh"><b>Vente — '+esc(it.lieu||'Marché / salon')+'</b><small>'+esc(dates)+' · '+it.rows.length+' vente'+(it.rows.length>1?'s':'')+'</small></div>'
+    h+='<div class="vente"><div class="vh"><b>'+(it.lieu?(/^commande/i.test(it.lieu)?'':'Vente — ')+esc(it.lieu):'Commande directe')+'</b><small>'+esc(dates)+' · '+it.rows.length+' vente'+(it.rows.length>1?'s':'')+'</small></div>'
       +'<div class="vr">'+it.rows.map(function(i){return ligne(all[i],i);}).join('')+'</div>'
       +'<div class="envoi" style="padding:8px 12px;margin:0"><label for="rn-'+it.key+'" style="font-size:12.5px">Changer le nom du marché (pour toutes ces ventes)</label><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px"><input id="rn-'+it.key+'" type="text" value="'+esc(it.lieu)+'" style="flex:1 1 180px;padding:9px;border:1.5px solid rgba(201,169,110,.7);border-radius:12px;font-size:15px"><button class="petit" onclick="renommer(\''+it.key+'\')">Renommer</button></div><button class="petit" style="margin-top:8px" onclick="imprimerMarche(\''+it.key+'\')">🖨️ Récapitulatif du marché (imprimer / PDF)</button> <button class="petit sec2" style="margin-top:8px" onclick="ouvrirAjout(GR[\''+it.key+'\'].lieu,GR[\''+it.key+'\'].max)">➕ Ajouter une vente à ce marché</button></div>'
       +blocAC(it.rows)

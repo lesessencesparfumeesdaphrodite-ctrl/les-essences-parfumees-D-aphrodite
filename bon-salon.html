@@ -1170,7 +1170,7 @@ async function submitForm(){
 
 function buildRecap(o, canal){
   /* Même texte pour le SMS et le mail : court, aéré, sans signature (la signature/carte est ajoutée par la messagerie). */
-  const ou = (o.event && o.event.trim()) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
+  const ou = (o.event && o.event.trim() && !/^commande/i.test(o.event.trim())) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
   let t = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\n`;
   t += `Merci pour votre commande${ou} ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\n`;
   t += `Vous trouverez en pièce jointe votre facture.\n\n`;
@@ -1614,7 +1614,7 @@ function nomFichierFacture(o){ return 'Facture_' + (((o.prenom||'') + '_' + (o.n
 function cleHaut(o){ return o.id + '|' + (o.sync === true ? '1' : '0') + '|' + (o.lienCompte || ''); }
 function textesImage(o){
   /* Textes écrits dans l'image : haut (avant la facture) et bas (après la facture, avant la carte). Le lien reste en vrai texte, cliquable. */
-  const ou = (o.event && o.event.trim()) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
+  const ou = (o.event && o.event.trim() && !/^commande/i.test(o.event.trim())) ? (' à l\'occasion du « ' + o.event.trim() + ' » le') : ' du';
   const haut = `Bonjour${o.prenom ? ' ' + o.prenom : ''},\n\nMerci pour votre commande${ou} ${formatDateFR(o.dateCommande)} chez Les Essences Parfumées d'Aphrodite.\n\nVous trouverez ci-dessous votre facture.`;
   let bas = '';
   if(o.sync === true && o.lienCompte){
