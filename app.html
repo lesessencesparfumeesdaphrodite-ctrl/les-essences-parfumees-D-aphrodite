@@ -317,7 +317,8 @@ function bodyS(o,i){
   +((o.mode||o.relais||o.adresse)?'<div class="p">🚚 '+esc(o.mode)+(o.relais?' : '+esc(o.relais):'')+(o.adresse?' — '+esc(o.adresse):'')+'</div>':'')+(o.note?'<div class="p">📝 '+esc(o.note)+'</div>':'')
   +'<div class="champs"><div><label for="s-st-'+i+'">Statut</label><select id="s-st-'+i+'">'+(o.statut?'':'<option value="">—</option>')+STAT.map(function(s){return'<option'+(s===o.statut?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div>'
   +'<div><label for="s-pa-'+i+'">Paiement reçu</label><input id="s-pa-'+i+'" type="text" placeholder="Ex : virement, espèces" value="'+esc(o.paiement)+'"></div>'
-  +'<div><label for="s-su-'+i+'">N° de suivi</label><input id="s-su-'+i+'" type="text" value="'+esc(o.suivi)+'"></div></div>'
+  +'<div><label for="s-su-'+i+'">Lien de suivi (ou n° de suivi)</label><input id="s-su-'+i+'" type="text" value="'+esc(o.suivi)+'" placeholder="Collez ici le lien du transporteur"></div></div>'
+  +blocSuivi(o,i)
   +'<button class="petit" onclick="saveS('+i+')">Enregistrer</button></div>';
 }
 function bodyX(o,i){
@@ -342,6 +343,42 @@ function recap(o){
   return 'Bonjour'+(pn?' '+pn:'')+',\n\nMerci pour votre commande'+(l?' à l\'occasion du « '+l+' » le ':' du ')+dfr(o.date)+' chez Les Essences Parfumées d\'Aphrodite.\n\nVous trouverez en pièce jointe votre facture.'+(o.lienCompte?'\n\nJe vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur ce lien (vos informations sont déjà pré-remplies) :\n'+o.lienCompte:'')+'\n\nMerci pour votre confiance, à très vite ! 🤍';
 }
 function copRec(i,b){var t=recap(all[i]);function ok(){b.textContent='Copié ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){});}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(a);}}
+var ETAPES=['Commandé','Reçu','Expédié','Arrivé au point relais','Récupéré','Remis en main propre'];
+function blocSuivi(o,i){var d=String(o.detail||''),t=new Date(),dd=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),hh=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
+  return '<div class="champs"><div style="flex:1 1 100%"><label for="v-dt-'+i+'">📍 Suivi de commande (la cliente le voit dans son espace)</label><textarea id="v-dt-'+i+'" rows="4">'+esc(d)+'</textarea></div></div>'
+  +'<div class="champs"><div><label for="v-et-'+i+'">Ajouter une étape</label><select id="v-et-'+i+'">'+ETAPES.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'
+  +'<div><label for="v-ed-'+i+'">Date</label><input id="v-ed-'+i+'" type="date" value="'+dd+'"></div><div><label for="v-eh-'+i+'">Heure</label><input id="v-eh-'+i+'" type="time" value="'+hh+'"></div>'
+  +'<div><label for="v-el-'+i+'">Lieu (ville, point relais)</label><input id="v-el-'+i+'" type="text" placeholder="Ex : Orléans, Irigny"></div></div>'
+  +'<button class="petit sec2" type="button" onclick="ajoutEtape('+i+')">➕ Ajouter cette étape</button>';}
+function ajoutEtape(i){var o=all[i];if(!o)return;var ty=g('v-et-'+i),dt=g('v-ed-'+i),hr=g('v-eh-'+i),lieu=g('v-el-'+i).trim();
+  var de=function(l){return /^[aeiouyhàâéèêëîïôöùûüœ]/i.test(l)?"d'"+l:'de '+l;},lb;
+  if(ty==='Expédié')lb='Expédié'+(lieu?' '+de(lieu):'');
+  else if(ty==='Reçu')lb='Reçu'+(lieu?' à '+lieu:'')+', à votre disposition';
+  else if(ty==='Arrivé au point relais')lb='Arrivé au point relais'+(lieu?' : '+lieu:'');
+  else if(ty==='Remis en main propre')lb='Remis en main propre'+(lieu?' à '+lieu:'');
+  else if(ty==='Commandé')lb='Commandé'+(lieu?' ('+lieu+')':'');
+  else lb=ty;
+  var dj=dt?dt.split('-').reverse().slice(0,2).join('/'):'',hm=hr?hr.replace(':','h'):'';
+  var ligne=(dj?dj:'')+(hm?' à '+hm:'')+(dj||hm?' – ':'')+lb,ancien=g('v-dt-'+i).replace(/\s+$/,''),
+    cle=function(x){var m=/^(\d\d)\/(\d\d)(?: à (\d\d)h(\d\d))?/.exec(x);return m?(+m[2])*1e6+(+m[1])*1e4+(+(m[3]||0))*100+(+(m[4]||0)):0;},
+    nv=(ligne+(ancien?'\n'+ancien:'')).split('\n').map(function(x,k){return {x:x.trim(),k:k};}).filter(function(z){return z.x;}).sort(function(a,b){return cle(b.x)-cle(a.x)||a.k-b.k;}).map(function(z){return z.x;}).join('\n');
+  msgC='Enregistrement de l\'étape…';dessiner();
+  post('/app/vente-maj',{id:o.id,detail:nv}).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Étape ajoutée : '+ligne;chargerCmd();});}
+function lignesCat(o){return String(o.produits||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);}
+function catsDe(o){var L=lignesCat(o),m=/Cat : ([EAC](?:,[EAC])*)/.exec(String(o.note||'')),a=m?m[1].split(','):[],ty=String(typeCmd(o));
+  return L.map(function(l,k){if(a[k])return a[k];if(/^autre/i.test(ty))return 'A';if(/cr[ée]ation|pl[aâ]tre/i.test(ty))return 'C';
+    var cr=(/\([^)]*,[^)]*\)/.test(l)||/\b(pot|vase|bougeoir|porte[- ]bougie|plateau|vide[- ]poche|bo[iî]te|coupelle|organisateur|cr[ée]ation|hybride|sillon)\b/i.test(l))&&!/\b(P|R[ée]f\.?)\s?\d{2,3}[A-Z]?\b|\bml\b/i.test(l);return cr?'C':'E';});}
+function blocCat(o,i){var L=lignesCat(o);if(!L.length)return '';var cs=catsDe(o);
+  return '<div class="champs"><div style="flex:1 1 100%"><label>Classement de chaque produit (pour le bilan du mois)</label>'+L.map(function(l,k){
+    return '<div style="display:flex;gap:6px;align-items:center;margin:4px 0"><span style="flex:1 1 52%;font-size:13px">'+esc(l.replace(/\s—\s✔ Remis\s*$/,'').replace(/\s—\s⏳ À COMMANDER\s*$/,''))+'</span><select id="v-ct-'+i+'-'+k+'" aria-label="Catégorie du produit '+(k+1)+'" style="flex:1 1 44%"><option value="E"'+(cs[k]==='E'?' selected':'')+'>EXHALESSENCE</option><option value="C"'+(cs[k]==='C'?' selected':'')+'>Création</option><option value="A"'+(cs[k]==='A'?' selected':'')+'>Autre</option></select></div>';}).join('')
+    +'<button class="petit sec2" type="button" onclick="saveCat('+i+')">Enregistrer le classement</button></div></div>';}
+function saveCat(i){var o=all[i];if(!o)return;var L=lignesCat(o),e=0,c=0,a=0,cats=[],t=Math.round((+o.total||0)*100)/100,nbr=function(x){return +String(x).replace(/\s/g,'').replace(',','.')||0;};
+  L.forEach(function(l,k){var q=/^\s*(\d+)\s*×\s*(.*?)\s+—\s+([\d\s.,]+)\s*€/.exec(l),mt=q?(+q[1])*nbr(q[3]):0,ct=g('v-ct-'+i+'-'+k)||'E';cats.push(ct);if(ct==='C')c+=mt;else if(ct==='A')a+=mt;else e+=mt;});
+  e=Math.max(0,e-(+o.remise||0));var r=Math.round((t-(e+c+a))*100)/100;if(r!==0){if(e>0||(c<=0&&a<=0))e+=r;else if(c>=a)c+=r;else a+=r;}
+  e=Math.round(Math.max(0,e)*100)/100;c=Math.round(Math.max(0,c)*100)/100;a=Math.round(Math.max(0,a)*100)/100;
+  var n=(e>0?1:0)+(c>0?1:0)+(a>0?1:0),ty=n>1?'Mixte':c>0?'Création':a>0?'Autre':'EXHALESSENCE';
+  msgC='Enregistrement du classement…';dessiner();
+  post('/app/vente-maj',{id:o.id,ventil:{e:e,c:c,a:a,cat:cats.join(',')},type:ty}).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Classement enregistré : EXHALESSENCE '+eu(e)+' · Créations '+eu(c)+' · Autres '+eu(a);chargerCmd();});}
 function bodySalon(o,i){
   var pn=scinder(o.nom),mail=o.mail||o.mailC||'',tel=o.tel||'',pay=payDe(o),opts=PAYS.slice();if(pay&&opts.indexOf(pay)<0)opts.push(pay);
   var msg=recap(o),sms=tel?'sms:'+encodeURIComponent(tel.replace(/\s/g,''))+'?body='+encodeURIComponent(msg):'',ml=mail?'mailto:'+encodeURIComponent(mail)+'?subject='+encodeURIComponent('Votre commande — Les Essences Parfumées d\'Aphrodite')+'&body='+encodeURIComponent(msg):'';
@@ -353,7 +390,9 @@ function bodySalon(o,i){
   +'<div class="champs"><div style="flex:1 1 100%"><label for="v-pd-'+i+'">Ce qui a été commandé</label><textarea id="v-pd-'+i+'">'+esc(o.produits)+'</textarea></div></div>'
   +'<div class="champs"><div style="flex:1 1 100%"><label for="v-ca-'+i+'">🎁 Cadeau offert (puis « Enregistrer les corrections »)</label><input id="v-ca-'+i+'" type="text" placeholder="Ex : bandeau cheveux"></div></div>'
   +'<div class="champs"><div><label for="v-ty-'+i+'">Type de vente</label><select id="v-ty-'+i+'"><option value="">À préciser</option>'+TYPES.map(function(t){return'<option'+(t===typeCmd(o)?' selected':'')+'>'+t+'</option>';}).join('')+'</select></div></div>'
-  +'<div class="champs"><div><label for="v-st-'+i+'">Statut</label><select id="v-st-'+i+'">'+STAT.map(function(s){return'<option'+(s===o.statut?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div><div><label for="v-su-'+i+'">N° de suivi</label><input id="v-su-'+i+'" type="text" value="'+esc(o.suivi)+'"></div></div>'
+  +blocCat(o,i)
+  +'<div class="champs"><div><label for="v-st-'+i+'">Statut</label><select id="v-st-'+i+'">'+STAT.map(function(s){return'<option'+(s===o.statut?' selected':'')+'>'+s+'</option>';}).join('')+'</select></div><div><label for="v-su-'+i+'">Lien de suivi (ou n° de suivi)</label><input id="v-su-'+i+'" type="text" value="'+esc(o.suivi)+'" placeholder="Collez ici le lien du transporteur"></div></div>'
+  +blocSuivi(o,i)
   +(o.note?'<div class="p">📝 '+esc(o.note)+'</div>':'')
   +'<button class="petit" onclick="saveV('+i+')">Enregistrer les corrections</button> <button class="petit sec2" type="button" onclick="imprimerBon('+i+')">🖨️ Imprimer ce bon / PDF</button>'
   +' <button class="petit sec2" type="button" id="jp-'+i+'" onclick="imageBon('+i+')">🖼️ Enregistrer en JPEG</button>'
@@ -367,7 +406,7 @@ function annulerV(i){var o=all[i];if(!o)return;var b=document.getElementById('an
   if(b.getAttribute('data-ok')!=='1'){b.setAttribute('data-ok','1');b.textContent='⚠️ Confirmer : supprimer cette vente';setTimeout(function(){if(b){b.removeAttribute('data-ok');b.textContent='🗑️ Annuler cette vente';}},7000);return;}
   msgC='Annulation en cours…';dessiner();
   post('/app/vente-annuler',{id:o.id}).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Vente annulée et retirée de Notion.'+(r.j.pointsRetires?' '+r.j.pointsRetires+' point(s) de fidélité retiré(s).':'');chargerCmd();});}
-function saveV(i){var o=all[i];if(!o)return;var b={id:o.id,prenom:g('v-pr-'+i),nom:g('v-no-'+i),mail:g('v-ma-'+i),tel:g('v-te-'+i),date:g('v-da-'+i),lieu:g('v-li-'+i),total:g('v-to-'+i),paiement:g('v-pa-'+i),type:g('v-ty-'+i),produits:(function(){var p=g('v-pd-'+i),c=g('v-ca-'+i).trim();return c?(p.replace(/\s+$/,'')+(p.trim()?'\n':'')+'1 × 🎁 Cadeau offert : '+c+' — 0 € — ✔ Remis'):p;})(),statut:g('v-st-'+i),suivi:g('v-su-'+i)};
+function saveV(i){var o=all[i];if(!o)return;var b={id:o.id,prenom:g('v-pr-'+i),nom:g('v-no-'+i),mail:g('v-ma-'+i),tel:g('v-te-'+i),date:g('v-da-'+i),lieu:g('v-li-'+i),total:g('v-to-'+i),paiement:g('v-pa-'+i),type:g('v-ty-'+i),produits:(function(){var p=g('v-pd-'+i),c=g('v-ca-'+i).trim();return c?(p.replace(/\s+$/,'')+(p.trim()?'\n':'')+'1 × 🎁 Cadeau offert : '+c+' — 0 € — ✔ Remis'):p;})(),statut:g('v-st-'+i),suivi:g('v-su-'+i),detail:g('v-dt-'+i)};
   msgC='Enregistrement…';dessiner();
   post('/app/vente-maj',b).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Corrections enregistrées.'+(r.j.mailsEnvoyes?' Le mail est parti au/à la client(e).':'');chargerCmd();});}
 
@@ -668,7 +707,7 @@ function dessiner(){
 }
 function g(id){return document.getElementById(id).value;}
 function saveS(i){var o=all[i];if(!o)return;msgC='Enregistrement…';dessiner();
-  post('/admin/maj',{id:o.id,statut:g('s-st-'+i)||undefined,paiement:g('s-pa-'+i),suivi:g('s-su-'+i)}).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Enregistré.'+(r.j.mailsEnvoyes?' Le mail est parti au/à la client(e).':'');chargerCmd();});}
+  post('/admin/maj',{id:o.id,statut:g('s-st-'+i)||undefined,paiement:g('s-pa-'+i),suivi:g('s-su-'+i),detail:(document.getElementById('v-dt-'+i)?g('v-dt-'+i):undefined)}).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Enregistré.'+(r.j.mailsEnvoyes?' Le mail est parti au/à la client(e).':'');chargerCmd();});}
 function saveX(i){var o=all[i];if(!o)return;var b={id:o.id,statut:g('x-st-'+i),regle:g('x-re-'+i),delai:g('x-de-'+i),suivi:g('x-su-'+i),mot:g('x-mo-'+i)};msgC='Enregistrement…';dessiner();
   post('/admin/exh-maj',b).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Enregistré.'+(r.j.mailsEnvoyes?' Le mail est parti au/à la client(e).':'');chargerCmd();});}
 /* ---- démarrage ---- */

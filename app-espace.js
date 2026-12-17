@@ -136,7 +136,7 @@ function ficheCl(c){
    +ch('e-nom','Prénom NOM',c.nom)+ch('e-nn','Nom de naissance (nom de jeune fille)',c.nomNaiss)+ch('e-tel','Téléphone',c.tel)+ch('e-mail','Mail',c.mail)+ch('e-adr','Adresse',c.adresse)+ch('e-compl','Complément d\'adresse',c.compl)+ch('e-cp','Code postal',c.cp)+ch('e-ville','Ville',c.ville)+ch('e-naiss','Date de naissance',c.naiss,'date')
    +'<div><label for="e-sexe">Sexe</label><select id="e-sexe"><option value="F"'+(c.sexe!=='M'?' selected':'')+'>Femme</option><option value="M"'+(c.sexe==='M'?' selected':'')+'>Homme</option></select></div>'
    +'<div><label for="e-type">Type de fiche</label><select id="e-type">'+Object.keys(TYPES).map(function(k){return '<option value="'+TYPES[k]+'"'+(k===t?' selected':'')+'>'+TYPES[k]+'</option>';}).join('')+'</select></div>'
-   +ch('e-fam','Nom de la famille (pour regrouper)',c.famille)+'</div>'
+   +ch('e-fam','Nom de la famille (pour regrouper)',c.famille)+ch('e-lieu','Lieu de rencontre',c.lieu)+'</div>'
    +'<label for="e-rem" style="display:block;font-size:12.5px;font-weight:700;margin:10px 0 4px">Remarque</label><textarea id="e-rem" rows="3" style="width:100%;padding:10px;border:1.5px solid rgba(201,169,110,.7);border-radius:12px;font:inherit">'+esc(c.remarque)+'</textarea>'
    +'<button class="petit" onclick="ESPACE.enregCl(\''+c.id+'\')">Enregistrer</button><p id="e-msg" class="msg" role="status"></p></div>';
   h+=ligne('👰','Nom de naissance',esc(c.nomNaiss))+ligne('📞','Téléphone',esc(c.tel))+ligne('✉️','Mail',esc(c.mail))+ligne('🏠','Adresse',esc([c.adresse,c.compl,[c.cp,c.ville].filter(Boolean).join(' ')].filter(Boolean).join(', ')))
@@ -158,17 +158,20 @@ function ficheCl(c){
     h+='<div class="boite t-famille"><h3>👨‍👩‍👧 Famille « '+esc(c.famille)+' »</h3><p class="vide">'+mem.map(function(m){return esc(m.nom);}).join(' · ')+'</p>'
       +(all.length?prodsHabituels(all).map(function(p){return '<div class="hab"><span>'+esc(p[0])+'</span><b>× '+p[1]+'</b></div>';}).join(''):'<p class="vide">Aucune commande de la famille.</p>')+'</div>';
   }
-  h+='<div class="boite"><h3>📜 Historique des commandes ('+c.cmds.length+')</h3>'+(c.cmds.length?c.cmds.map(function(o){return '<div class="cmd"><div class="t"><strong>'+esc(o.numero)+' · '+esc(o.date)+'</strong><span>'+eur(o.total)+'</span></div><div class="s">'+esc(o.statut)+(o.origine?' · '+esc(o.origine):'')+'</div><div class="p">'+esc(o.produits)+'</div></div>';}).join(''):'<p class="vide">Aucune commande.</p>')+'</div>';
+  h+='<div class="boite"><h3>📜 Historique des commandes ('+c.cmds.length+')</h3>'+(c.cmds.length?c.cmds.map(function(o){return '<div class="cmd"><div class="t"><strong>'+esc(o.numero)+' · '+esc(o.date)+'</strong><span>'+eur(o.total)+'</span></div><div class="s">'+esc(o.statut)+(o.origine?' · '+esc(o.origine):'')+'</div><div class="p">'+esc(o.produits)+'</div>'+suiviCl(o)+'</div>';}).join(''):'<p class="vide">Aucune commande.</p>')+'</div>';
   return h;
 }
+function suiviCl(o){var d=String(o.detail||'').split('\n').map(function(x){return x.trim();}).filter(Boolean),sv=String(o.suivi||'').trim(),lk=/^https?:\/\/\S+$/i.test(sv)?sv:'';
+  if(!d.length&&!sv&&!(o.relais&&o.mode==='Point relais'))return '';
+  return '<div class="s" style="margin-top:6px"><b>📍 Suivi de commande</b>'+(o.relais&&o.mode==='Point relais'?'<div>Point relais : '+esc(o.relais)+'</div>':'')+d.map(function(x){return '<div>'+esc(x)+'</div>';}).join('')+(lk?'<div><a href="'+esc(lk)+'" target="_blank" rel="noopener">Ouvrir le suivi du transporteur</a></div>':(sv?'<div>N° de suivi : '+esc(sv)+'</div>':''))+'</div>';}
 function ch(id,l,v,ty){return '<div><label for="'+id+'">'+l+'</label><input id="'+id+'" type="'+(ty||'text')+'" value="'+esc(v||'')+'"></div>';}
 ESPACE.enregCl=function(id){
   var c=CL.filter(function(x){return x.id===id;})[0];if(!c)return;
-  var f={nom:$('e-nom').value.trim(),nomNaiss:$('e-nn').value.trim(),compl:$('e-compl').value.trim(),sexe:$('e-sexe').value,tel:$('e-tel').value.trim(),mail:$('e-mail').value.trim(),adresse:$('e-adr').value.trim(),cp:$('e-cp').value.trim(),ville:$('e-ville').value.trim(),naiss:$('e-naiss').value,remarque:$('e-rem').value,type:$('e-type').value,famille:$('e-fam').value.trim()};
+  var f={nom:$('e-nom').value.trim(),nomNaiss:$('e-nn').value.trim(),compl:$('e-compl').value.trim(),sexe:$('e-sexe').value,tel:$('e-tel').value.trim(),mail:$('e-mail').value.trim(),adresse:$('e-adr').value.trim(),cp:$('e-cp').value.trim(),ville:$('e-ville').value.trim(),naiss:$('e-naiss').value,remarque:$('e-rem').value,type:$('e-type').value,famille:$('e-fam').value.trim(),lieu:$('e-lieu').value.trim()};
   $('e-msg').textContent='Enregistrement…';
   ecrire('/app/client-maj',{id:id,champs:f},function(r){
     if(!r.ok){$('e-msg').textContent='⚠️ '+(r.j.erreur||'Erreur');return;}
-    if(f.nom)c.nom=f.nom;c.nomNaiss=f.nomNaiss;c.compl=f.compl;c.sexe=f.sexe;c.tel=f.tel;c.mail=f.mail;c.adresse=f.adresse;c.cp=f.cp;c.ville=f.ville;c.naiss=f.naiss;c.remarque=f.remarque;c.type=f.type;c.famille=f.famille;
+    if(f.nom)c.nom=f.nom;c.nomNaiss=f.nomNaiss;c.compl=f.compl;c.sexe=f.sexe;c.tel=f.tel;c.mail=f.mail;c.adresse=f.adresse;c.cp=f.cp;c.ville=f.ville;c.naiss=f.naiss;c.remarque=f.remarque;c.type=f.type;c.famille=f.famille;c.lieu=f.lieu;
     cacheSet('clients',{clients:CL});
     $('e-msg').textContent=r.differe?'📴 Gardé sur le téléphone, envoyé à Notion dès que le réseau revient.':'✅ Enregistré dans Notion.';
   });
