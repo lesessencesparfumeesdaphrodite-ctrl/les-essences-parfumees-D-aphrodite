@@ -399,7 +399,7 @@ function bodySalon(o,i){
   +' <button class="petit sec2" type="button" id="ct-'+i+'" onclick="contactBon('+i+')">📇 Ajouter à mes contacts</button>'
  +' <button class="petit sec2" type="button" id="ann-'+i+'" onclick="annulerV('+i+')">🗑️ Annuler cette vente</button>'
   +'<div class="envoi"><p>Envoyer le récapitulatif de la commande (enregistrez d\'abord vos corrections) :</p>'
-  +'<button class="petit" type="button" id="to-'+i+'" onclick="toutBon('+i+')">📤 Tout envoyer (message + facture + carte)</button> '+'<button class="petit sec2" type="button" onclick="relancer('+i+')">🔔 Relancer'+(relances(o).length?' ('+relances(o).length+' déjà faite'+(relances(o).length>1?'s':'')+')':'')+'</button> '+(sms?'<a class="petit sec2" href="'+esc(sms)+'">SMS (texte seul)</a>':'')+(ml?'<a class="petit sec2" href="'+esc(ml)+'">E-mail</a>':'')+'<button class="petit sec2" type="button" onclick="copRec('+i+',this)">Copier le message</button>'
+  +'<button class="petit" type="button" id="to-'+i+'" onclick="toutBon('+i+')">📤 Tout envoyer (message + facture + carte)</button> '+'<button class="petit sec2" type="button" onclick="ouvrirRelance('+i+',\'rl-\')">🔔 Relancer'+(relances(o).length?' ('+relances(o).length+' déjà faite'+(relances(o).length>1?'s':'')+')':'')+'</button> '+(sms?'<a class="petit sec2" href="'+esc(sms)+'">SMS (texte seul)</a>':'')+'<div id="rl-'+i+'"></div>'+(ml?'<a class="petit sec2" href="'+esc(ml)+'">E-mail</a>':'')+'<button class="petit sec2" type="button" onclick="copRec('+i+',this)">Copier le message</button>'
   +(sms||ml?'':'<p>Pas de téléphone ni d\'e-mail : ajoutez-les ci-dessus pour envoyer directement.</p>')+'</div></div>';
 }
 function annulerV(i){var o=all[i];if(!o)return;var b=document.getElementById('ann-'+i);if(!b)return;
@@ -459,18 +459,32 @@ function toutBon(i){var o=all[i];if(!o)return;
     envoyerFichier(o,PRET.file,function(m){if(b){b.textContent=m;setTimeout(function(){b.textContent=t0;},4500);}});return;}
   imageBon(i,true);}
 function relances(o){try{return JSON.parse(localStorage.getItem('rel_'+(o.numero||o.id))||'[]');}catch(e){return [];}}
-function msgRelance(o){var pn=scinder(o.nom)[0];
-  return 'Bonjour'+(pn?' '+pn:'')+',\n\nJe me permets de vous rappeler que votre commande est arrivée et qu\'elle est toujours à votre disposition à Irigny. N\'oubliez pas de venir la récupérer.\n\nAppelez-moi ou envoyez-moi un SMS pour me dire quand vous souhaitez passer.\n\nBelle journée ! 🤍\nZulay — Les Essences Parfumées d\'Aphrodite';}
-function relancer(i){var o=all[i];if(!o)return;var tel=String(o.tel||'').replace(/\s/g,'');
-  if(!tel){msgC='⚠️ Pas de numéro de téléphone pour cette cliente : ajoutez-le dans sa commande.';dessiner();return;}
-  try{var L=relances(o);L.push(new Date().toISOString().slice(0,10));localStorage.setItem('rel_'+(o.numero||o.id),JSON.stringify(L));}catch(e){}
-  location.href='sms:'+encodeURIComponent(tel)+'?body='+encodeURIComponent(msgRelance(o));}
+function msgRelance(o,jour){var pn=scinder(o.nom)[0],h=new Date().getHours(),sr=h>=18?'Bonsoir':'Bonjour',fin=h>=18?'Bonne soirée & À très vite ! 🤍':'Belle journée & À très vite ! 🤍',rel=o.mode==='Point relais';
+  var c=rel?'Bonne nouvelle, votre commande est arrivée au point relais'+(o.relais?' : '+o.relais:' que vous avez choisi')+'. Vous pouvez aller la récupérer. N\'hésitez pas à me contacter si vous avez une question.'
+    :'Bonne nouvelle, votre commande est arrivée ! Vous pouvez la récupérer à Irigny '+(jour||'dès demain')+'. Appelez-moi ou envoyez-moi un SMS pour me dire quand vous souhaitez passer.';
+  return sr+(pn?' '+pn:'')+',\n\n'+c+'\n\n'+fin;}
+function ouvrirRelance(i,pre){var o=all[i],c=document.getElementById(pre+i);if(!o||!c)return;
+  if(c.innerHTML){c.innerHTML='';return;}
+  var rel=o.mode==='Point relais',k=pre+i;
+  c.innerHTML='<div style="margin-top:8px"><p style="margin:0 0 6px"><b>'+(rel?'📦 Point relais'+(o.relais?' : '+esc(o.relais):' (nom non renseigné)'):'🏠 Récupération à Irigny')+'</b></p>'
+   +(rel?'':'<label for="rd-'+k+'">Disponible</label><select id="rd-'+k+'" onchange="majRelance('+i+',\''+pre+'\')"><option>dès demain</option><option>dès aujourd\'hui</option></select>')
+   +'<label for="rt-'+k+'">Message (tu peux le modifier avant de l\'envoyer)</label><textarea id="rt-'+k+'" rows="8">'+esc(msgRelance(o))+'</textarea>'
+   +'<button class="petit" type="button" onclick="smsRelance('+i+',\''+pre+'\')">💬 Ouvrir dans mes SMS</button> <button class="petit sec2" type="button" onclick="copRelance('+i+',\''+pre+'\',this)">Copier le message</button>'
+   +'<p class="vide" style="margin:6px 0 0">Rien n\'est envoyé tant que tu n\'appuies pas sur « Envoyer » dans tes SMS.</p></div>';}
+function majRelance(i,pre){var o=all[i],t=document.getElementById('rt-'+pre+i),d=document.getElementById('rd-'+pre+i);if(o&&t&&d)t.value=msgRelance(o,d.value);}
+function noterRelance(o){try{var L=relances(o);L.push(new Date().toISOString().slice(0,10));localStorage.setItem('rel_'+(o.numero||o.id),JSON.stringify(L));}catch(e){}}
+function smsRelance(i,pre){var o=all[i],t=document.getElementById('rt-'+pre+i);if(!o||!t)return;var tel=String(o.tel||'').replace(/\s/g,'');
+  if(!tel){msgC='⚠️ Pas de numéro de téléphone pour cette cliente : ajoutez-le dans sa commande, ou copiez le message.';dessiner();return;}
+  noterRelance(o);location.href='sms:'+encodeURIComponent(tel)+'?body='+encodeURIComponent(t.value);}
+function copRelance(i,pre,b){var o=all[i],t=document.getElementById('rt-'+pre+i);if(!o||!t)return;var v=t.value;
+  function ok(){noterRelance(o);b.textContent='Copié ✓';}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(ok,function(){});}else{t.select();try{document.execCommand('copy');ok();}catch(e){}}}
 function listeRelance(){
   var L=[];all.forEach(function(o,i){if(o.statut==='Prête'&&o.src!=='X')L.push(i);});
   if(!L.length)return '';
   return '<div class="vente"><div class="vh"><b>🔔 À relancer</b><small>'+L.length+' commande'+(L.length>1?'s':'')+' prête'+(L.length>1?'s':'')+', pas encore récupérée'+(L.length>1?'s':'')+'</small></div>'
-   +L.map(function(i){var o=all[i],r=relances(o),dr=r.length?' · dernière relance '+dfr(r[r.length-1])+' ('+r.length+')':' · jamais relancée';
-     return '<div class="envoi" style="padding:8px 12px;margin:0"><p style="margin:0 0 6px"><b>'+esc(nomAff(o.nom||o.mail))+'</b><br><small>'+esc(dfr(o.date||''))+' · '+eu(o.total)+esc(dr)+'</small></p><button class="petit" type="button" onclick="relancer('+i+')">🔔 Relancer par SMS</button></div>';}).join('')+'</div>';}
+   +L.map(function(i){var o=all[i],r=relances(o),dr=r.length?' · dernière relance '+dfr(r[r.length-1])+' ('+r.length+')':' · jamais relancée',lv=o.mode==='Point relais'?' · point relais'+(o.relais?' : '+o.relais:''):' · à Irigny';
+     return '<div class="envoi" style="padding:8px 12px;margin:0"><p style="margin:0 0 6px"><b>'+esc(nomAff(o.nom||o.mail))+'</b><br><small>'+esc(dfr(o.date||''))+' · '+eu(o.total)+esc(lv)+esc(dr)+'</small></p><button class="petit" type="button" onclick="ouvrirRelance('+i+',\'rlL-\')">🔔 Relancer</button><div id="rlL-'+i+'"></div></div>';}).join('')+'</div>';}
 
 /* ---- impression / PDF : justificatifs ---- */
 function lignesProd(o){return String(o.produits||'').split('\n').map(function(x){return x.replace(/\s—\s✔ Remis\s*$/,'').replace(/\s—\s⏳ À COMMANDER\s*$/,' (à commander)').trim();}).filter(Boolean);}
