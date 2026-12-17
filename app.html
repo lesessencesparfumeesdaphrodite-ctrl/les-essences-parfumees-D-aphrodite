@@ -343,7 +343,7 @@ function recap(o){
   return 'Bonjour'+(pn?' '+pn:'')+',\n\nMerci pour votre commande'+(l?' à l\'occasion du « '+l+' » le ':' du ')+dfr(o.date)+' chez Les Essences Parfumées d\'Aphrodite.\n\nVous trouverez en pièce jointe votre facture.'+(o.lienCompte?'\n\nJe vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur ce lien (vos informations sont déjà pré-remplies) :\n'+o.lienCompte:'')+'\n\nMerci pour votre confiance, à très vite ! 🤍';
 }
 function copRec(i,b){var t=recap(all[i]);function ok(){b.textContent='Copié ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){});}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(a);}}
-var ETAPES=['Commandé','Reçu','Expédié','Arrivé au point relais','Récupéré','Remis en main propre'];
+var ETAPES=['Commandé','Reçu','Expédié','Arrivé au point relais','Livré','Remis en main propre'];
 function blocSuivi(o,i){var d=String(o.detail||''),t=new Date(),dd=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),hh=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
   return '<div class="champs"><div style="flex:1 1 100%"><label for="v-dt-'+i+'">📍 Suivi de commande (la cliente le voit dans son espace)</label><textarea id="v-dt-'+i+'" rows="4">'+esc(d)+'</textarea></div></div>'
   +'<div class="champs"><div><label for="v-et-'+i+'">Ajouter une étape</label><select id="v-et-'+i+'">'+ETAPES.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'
