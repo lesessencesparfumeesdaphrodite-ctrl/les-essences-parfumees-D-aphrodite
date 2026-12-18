@@ -343,18 +343,25 @@ function recap(o){
   return 'Bonjour'+(pn?' '+pn:'')+',\n\nMerci pour votre commande'+(l?' à l\'occasion du « '+l+' » le ':' du ')+dfr(o.date)+' chez Les Essences Parfumées d\'Aphrodite.\n\nVous trouverez en pièce jointe votre facture.'+(o.lienCompte?'\n\nJe vous invite à finaliser la création de votre compte et à choisir votre mot de passe.\n\nCela vous permettra de conserver vos points de fidélité.\n\nCliquez sur ce lien (vos informations sont déjà pré-remplies) :\n'+o.lienCompte:'')+'\n\nMerci pour votre confiance, à très vite ! 🤍';
 }
 function copRec(i,b){var t=recap(all[i]);function ok(){b.textContent='Copié ✓';}if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(ok,function(){});}else{var a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();try{document.execCommand('copy');ok();}catch(e){}document.body.removeChild(a);}}
-var ETAPES=['Commandé','Reçu','Expédié','Arrivé au point relais','Livré','Remis en main propre'];
+var ETAPES=['Commandé','Reçu','Expédié d\'Orléans','Expédié d\'Irigny','Point relais choisi','Arrivé au point relais','Appel','Message vocal laissé','SMS envoyé','Livré','Remis en main propre'],RESEAUX=['Mondial Relay','Relais Colis','Chronopost'];
 function blocSuivi(o,i){var d=String(o.detail||''),t=new Date(),dd=t.getFullYear()+'-'+('0'+(t.getMonth()+1)).slice(-2)+'-'+('0'+t.getDate()).slice(-2),hh=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
   return '<div class="champs"><div style="flex:1 1 100%"><label for="v-dt-'+i+'">📍 Suivi de commande (la cliente le voit dans son espace)</label><textarea id="v-dt-'+i+'" rows="4">'+esc(d)+'</textarea></div></div>'
   +'<div class="champs"><div><label for="v-et-'+i+'">Ajouter une étape</label><select id="v-et-'+i+'">'+ETAPES.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'
   +'<div><label for="v-ed-'+i+'">Date</label><input id="v-ed-'+i+'" type="date" value="'+dd+'"></div><div><label for="v-eh-'+i+'">Heure</label><input id="v-eh-'+i+'" type="time" value="'+hh+'"></div>'
-  +'<div><label for="v-el-'+i+'">Lieu (ville, point relais)</label><input id="v-el-'+i+'" type="text" placeholder="Ex : Orléans, Irigny"></div></div>'
+  +'<div><label for="v-rs-'+i+'">Réseau du point relais</label><select id="v-rs-'+i+'"><option value="">— (pas de point relais)</option>'+RESEAUX.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'
+  +'<div><label for="v-el-'+i+'">Précision (nom et adresse du point relais, ville…)</label><input id="v-el-'+i+'" type="text" placeholder="Ex : La cave des Termes, 13124 Peypin"></div></div>'
   +'<button class="petit sec2" type="button" onclick="ajoutEtape('+i+')">➕ Ajouter cette étape</button>';}
 function ajoutEtape(i){var o=all[i];if(!o)return;var ty=g('v-et-'+i),dt=g('v-ed-'+i),hr=g('v-eh-'+i),lieu=g('v-el-'+i).trim();
   var de=function(l){return /^[aeiouyhàâéèêëîïôöùûüœ]/i.test(l)?"d'"+l:'de '+l;},lb;
+  var rs=g('v-rs-'+i),rl=(rs?rs+(lieu?' – ':''):'')+lieu;
   if(ty==='Expédié')lb='Expédié'+(lieu?' '+de(lieu):'');
+  else if(ty==="Expédié d'Orléans"||ty==="Expédié d'Irigny")lb=ty+(lieu?' ('+lieu+')':'');
+  else if(ty==='Point relais choisi')lb='Point relais choisi'+(rl?' : '+rl:'');
+  else if(ty==='Appel')lb='Appel'+(lieu?' : '+lieu:'');
+  else if(ty==='Message vocal laissé')lb='Appel (message vocal laissé)'+(lieu?' : '+lieu:'');
+  else if(ty==='SMS envoyé')lb='SMS'+(lieu?' : '+lieu:' : votre commande est disponible');
   else if(ty==='Reçu')lb='Reçu'+(lieu?' à '+lieu:'')+', à votre disposition';
-  else if(ty==='Arrivé au point relais')lb='Arrivé au point relais'+(lieu?' : '+lieu:'');
+  else if(ty==='Arrivé au point relais')lb='Arrivé au point relais'+(rl?' : '+rl:'');
   else if(ty==='Remis en main propre')lb='Remis en main propre'+(lieu?' à '+lieu:'');
   else if(ty==='Commandé')lb='Commandé'+(lieu?' ('+lieu+')':'');
   else lb=ty;
@@ -363,7 +370,8 @@ function ajoutEtape(i){var o=all[i];if(!o)return;var ty=g('v-et-'+i),dt=g('v-ed-
     cle=function(x){var m=/^(\d\d)\/(\d\d)(?: à (\d\d)h(\d\d))?/.exec(x);return m?(+m[2])*1e6+(+m[1])*1e4+(+(m[3]||0))*100+(+(m[4]||0)):0;},
     nv=(ligne+(ancien?'\n'+ancien:'')).split('\n').map(function(x,k){return {x:x.trim(),k:k};}).filter(function(z){return z.x;}).sort(function(a,b){return cle(b.x)-cle(a.x)||a.k-b.k;}).map(function(z){return z.x;}).join('\n');
   msgC='Enregistrement de l\'étape…';dessiner();
-  post('/app/vente-maj',{id:o.id,detail:nv}).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Étape ajoutée : '+ligne;chargerCmd();});}
+  var sf=document.getElementById('v-su-'+i)||document.getElementById('s-su-'+i),sv=sf?sf.value.trim():'',bd={id:o.id,detail:nv};if(sv&&sv!==String(o.suivi||'').trim())bd.suivi=sv;
+  post('/app/vente-maj',bd).then(function(r){if(!r.ok){msgC='⚠️ '+(r.j.erreur||'Erreur');dessiner();return;}msgC='✅ Étape ajoutée : '+ligne;chargerCmd();});}
 function lignesCat(o){return String(o.produits||'').split('\n').map(function(x){return x.trim();}).filter(Boolean);}
 function catsDe(o){var L=lignesCat(o),m=/Cat : ([EAC](?:,[EAC])*)/.exec(String(o.note||'')),a=m?m[1].split(','):[],ty=String(typeCmd(o));
   return L.map(function(l,k){if(a[k])return a[k];if(/^autre/i.test(ty))return 'A';if(/cr[ée]ation|pl[aâ]tre/i.test(ty))return 'C';
