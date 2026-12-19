@@ -163,7 +163,7 @@ function ficheCl(c){
 }
 function suiviCl(o){var d=String(o.detail||'').split('\n').map(function(x){return x.trim();}).filter(Boolean),sv=String(o.suivi||'').trim(),lk=/^https?:\/\/\S+$/i.test(sv)?sv:'';
   if(!d.length&&!sv&&!(o.relais&&o.mode==='Point relais'))return '';
-  return '<div class="s" style="margin-top:6px"><b>📍 Suivi de commande</b>'+(o.relais&&o.mode==='Point relais'?'<div>Point relais : '+esc(o.relais)+'</div>':'')+d.map(function(x){return '<div>'+esc(x)+'</div>';}).join('')+(lk?'<div><a href="'+esc(lk)+'" target="_blank" rel="noopener">Ouvrir le suivi du transporteur</a></div>':(sv?'<div>N° de suivi : '+esc(sv)+'</div>':''))+'</div>';}
+  return '<div class="s" style="margin-top:6px"><b>📍 Suivi de commande</b>'+(o.relais&&o.mode==='Point relais'?'<div>Point relais : '+esc(o.relais)+'</div>':'')+d.map(function(x){var q=x.split(' | ');return '<div>'+esc(q[0])+(q.length>1?'<details style="margin:3px 0 4px"><summary style="color:#1a5fb4;cursor:pointer;font-weight:600">Plus d\'infos</summary>'+q.slice(1).map(function(y){return '<div>'+esc(y)+'</div>';}).join('')+'</details>':'')+'</div>';}).join('')+(lk?'<div><a href="'+esc(lk)+'" target="_blank" rel="noopener">Ouvrir le suivi du transporteur</a></div>':(sv?'<div>N° de suivi : '+esc(sv)+'</div>':''))+'</div>';}
 function ch(id,l,v,ty){return '<div><label for="'+id+'">'+l+'</label><input id="'+id+'" type="'+(ty||'text')+'" value="'+esc(v||'')+'"></div>';}
 ESPACE.enregCl=function(id){
   var c=CL.filter(function(x){return x.id===id;})[0];if(!c)return;

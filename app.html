@@ -349,6 +349,7 @@ function blocSuivi(o,i){var d=String(o.detail||''),t=new Date(),dd=t.getFullYear
   +'<div class="champs"><div><label for="v-et-'+i+'">Ajouter une étape</label><select id="v-et-'+i+'">'+ETAPES.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'
   +'<div><label for="v-ed-'+i+'">Date</label><input id="v-ed-'+i+'" type="date" value="'+dd+'"></div><div><label for="v-eh-'+i+'">Heure</label><input id="v-eh-'+i+'" type="time" value="'+hh+'"></div>'
   +'<div><label for="v-rs-'+i+'">Réseau du point relais</label><select id="v-rs-'+i+'"><option value="">— (pas de point relais)</option>'+RESEAUX.map(function(x){return '<option>'+esc(x)+'</option>';}).join('')+'</select></div>'
+  +'<div style="flex:1 1 100%"><label for="v-ho-'+i+'">Horaires du point relais (facultatif : la cliente les voit en cliquant sur « Plus d\'infos »)</label><input id="v-ho-'+i+'" type="text" placeholder="Ex : du mardi au samedi, 9h30–12h30 et 14h30–19h30"></div>'
   +'<div><label for="v-el-'+i+'">Précision (nom et adresse du point relais, ville…)</label><input id="v-el-'+i+'" type="text" placeholder="Ex : La cave des Termes, 13124 Peypin"></div></div>'
   +'<button class="petit sec2" type="button" onclick="ajoutEtape('+i+')">➕ Ajouter cette étape</button>';}
 function ajoutEtape(i){var o=all[i];if(!o)return;var ty=g('v-et-'+i),dt=g('v-ed-'+i),hr=g('v-eh-'+i),lieu=g('v-el-'+i).trim();
@@ -366,6 +367,7 @@ function ajoutEtape(i){var o=all[i];if(!o)return;var ty=g('v-et-'+i),dt=g('v-ed-
   else if(ty==='Commandé')lb='Commandé'+(lieu?' ('+lieu+')':'');
   else lb=ty;
   var dj=dt?dt.split('-').reverse().slice(0,2).join('/'):'',hm=hr?hr.replace(':','h'):'';
+  var ho=g('v-ho-'+i).trim();if(ho)lb+=' | Horaires : '+ho;
   var ligne=(dj?dj:'')+(hm?' à '+hm:'')+(dj||hm?' – ':'')+lb,ancien=g('v-dt-'+i).replace(/\s+$/,''),
     cle=function(x){var m=/^(\d\d)\/(\d\d)(?: à (\d\d)h(\d\d))?/.exec(x);return m?(+m[2])*1e6+(+m[1])*1e4+(+(m[3]||0))*100+(+(m[4]||0)):0;},
     nv=(ligne+(ancien?'\n'+ancien:'')).split('\n').map(function(x,k){return {x:x.trim(),k:k};}).filter(function(z){return z.x;}).sort(function(a,b){return cle(b.x)-cle(a.x)||a.k-b.k;}).map(function(z){return z.x;}).join('\n');
