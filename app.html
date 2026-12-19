@@ -125,6 +125,7 @@ body{background:#FFFDF9}
 .nvs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .nv{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 14px;background:#fff;border:1px solid rgba(201,169,110,.7);border-left:4px solid var(--terra);border-radius:12px;color:var(--brun);font-weight:700;font-size:14.5px;min-height:64px}
 .nv svg{flex:none;color:var(--terra)}.nv:active{background:var(--sable)}
+.nv{position:relative}.pt{position:absolute;top:8px;right:10px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#c0182a;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}.pt[hidden]{display:none}
 .activites{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .act{border:0;border-radius:12px;padding:18px 14px;text-align:left;color:#fff;min-height:92px}
 .act b{display:block;font-family:Georgia,serif;font-size:17px;margin-bottom:4px}.act small{font-size:12.5px;opacity:.9}
@@ -209,7 +210,7 @@ a.petit{display:inline-block;text-decoration:none;margin-right:6px}
         <button class="nv" onclick="aller('taches')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Mes tâches</span></button>
         <button class="nv" onclick="aller('calendrier')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Calendrier éditorial</span></button>
         <button class="nv" onclick="aller('anniv')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12v10H4V12M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span>Anniversaires</span></button>
-        <button class="nv" onclick="aller('commandes')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Commandes</span></button>
+        <button class="nv" onclick="aller('commandes')"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg><span>Commandes</span><span class="pt" id="ptcmd" role="status" hidden></span></button>
       </div>
       <div class="activites">
         <button class="act a1" onclick="aller('creations')"><b>Créations plâtre résine</b><small>Calcul, tarifs, URSSAF</small></button>
@@ -272,9 +273,11 @@ function entrer(){
   });
 }
 var absent=0;
-document.addEventListener('visibilitychange',function(){if(document.hidden)absent=Date.now();else if(absent&&Date.now()-absent>10*60*1000&&code){verrouiller();}});
+document.addEventListener('visibilitychange',function(){if(document.hidden)absent=Date.now();else if(absent&&Date.now()-absent>10*60*1000&&code){verrouiller();}else if(code&&cur==='accueil'){majPastille();}});
 function retour(np){if(window.ESPACE&&ESPACE.retourInterne&&ESPACE.retourInterne(cur))return;aller(PARENT[cur]||'accueil',true);}
 window.addEventListener('popstate',function(){if(cur!=='accueil')retour(true);});
+function compterNouv(L){var n=L.filter(function(o){return estSite(o)&&(o.statut==='Reçue'||o.statut==='Nouvelle');}).length,e=document.getElementById('ptcmd');if(!e)return;e.hidden=!n;e.textContent=n>99?'99+':String(n);e.setAttribute('aria-label',n+' nouvelle'+(n>1?'s':'')+' commande'+(n>1?'s':'')+' du site');}
+function majPastille(){if(!code)return;post('/app/commandes').then(function(r){if(r.ok)compterNouv(r.j.commandes||[]);});}
 function aller(v,np){
   cur=v;if(!np&&v!=='accueil'){try{history.pushState({v:v},'');}catch(e){}}
   document.querySelectorAll('.vue').forEach(function(e){e.classList.remove('on');});
@@ -283,6 +286,7 @@ function aller(v,np){
   document.getElementById('retour').style.display=v==='accueil'?'none':'';
   if(PAGES[v]){var f=document.getElementById('f-'+v);if(!f.getAttribute('src')||(v==='bon'&&!window._bonPref&&f.getAttribute('src').indexOf('?')>0))f.setAttribute('src',PAGES[v]);if(v==='bon')window._bonPref=false;}
   if(v==='commandes'){chargerCmd();}
+  if(v==='accueil')majPastille();
   if(window.ESPACE&&ESPACE[v])ESPACE[v]();
   window.scrollTo(0,0);
 }
@@ -313,7 +317,7 @@ function typeCmd(o){
 }
 function nomAff(n){n=String(n||'').trim();var t=n.split(/\s+/);if(t.length>=2&&t[0].length>1&&t[0]===t[0].toUpperCase()&&/[a-zà-ÿ]/.test(t.slice(1).join(' '))&&t[t.length-1]!==t[t.length-1].toUpperCase())return t.slice(1).join(' ')+' '+t[0];return n;}
 function dfr(d){return d?d.split('-').reverse().join('/'):'';}
-function chargerCmd(){msgC='Chargement…';dessiner();post('/app/commandes').then(function(r){if(!r.ok){msgC=r.j.erreur||'Erreur';all=[];}else{all=r.j.commandes||[];if(!vueInit){vueInit=true;vue=all.some(function(o){return estSite(o)&&(o.statut==='Reçue'||o.statut==='Nouvelle');})?'site':'salon';}all.sort(function(x,y){return (y.date||'').localeCompare(x.date||'')||(y.cree||'').localeCompare(x.cree||'');});msgC='';}dessiner();});}
+function chargerCmd(){msgC='Chargement…';dessiner();post('/app/commandes').then(function(r){if(!r.ok){msgC=r.j.erreur||'Erreur';all=[];}else{all=r.j.commandes||[];compterNouv(all);if(!vueInit){vueInit=true;vue=all.some(function(o){return estSite(o)&&(o.statut==='Reçue'||o.statut==='Nouvelle');})?'site':'salon';}all.sort(function(x,y){return (y.date||'').localeCompare(x.date||'')||(y.cree||'').localeCompare(x.cree||'');});msgC='';}dessiner();});}
 function repli(id,tete,fn){FN[id]=fn;var o=OUV[id];return '<div class="cmd2"><button class="lg" aria-expanded="'+(!!o)+'" onclick="basc(this,\''+id+'\')"><span class="lt">'+tete+'</span><span class="fl2">'+(o?'▲':'▼')+'</span></button><div class="corps"'+(o?'':' hidden')+'>'+(o?fn():'')+'</div></div>';}
 function basc(b,id){var c=b.nextElementSibling;var h=!c.hidden;if(!h&&!c.innerHTML)c.innerHTML=FN[id]();c.hidden=h;OUV[id]=!h;b.setAttribute('aria-expanded',String(!h));b.lastChild.textContent=h?'▼':'▲';}
 function eu(n){return esc(String(n).replace('.',','))+' €';}
