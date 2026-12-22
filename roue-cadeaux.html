@@ -186,9 +186,8 @@
 
   <section id="s-final" class="etape" aria-labelledby="titre-final" hidden>
     <h2 id="titre-final" tabindex="-1">Merci pour votre participation !</h2>
-    <p>Le tirage a lieu le lundi 4 janvier 2027. Les résultats seront annoncés dans le groupe.</p>
+    <p>Le tirage a lieu le lundi 4 janvier 2027. Les résultats seront affichés sur ce site.</p>
     <div class="actions">
-      <a class="bouton" id="groupe" href="https://www.facebook.com/groups/2695411800788764/" target="_blank" rel="noopener">Rejoindre le groupe</a>
       <button type="button" id="fermer" class="secondaire" aria-label="Fermer la fenêtre">✕ Fermer</button>
     </div>
     <p id="au-revoir" role="status" aria-live="polite"></p>
@@ -399,7 +398,7 @@
   /* ---------- parcours ---------- */
   function appliquerEtat(e) {
     if (e.avant) { info('Le jeu ouvre bientôt', 'Le jeu ouvre le 8 décembre 2026 à 6 h. Revenez à ce moment-là !'); return; }
-    if (e.apres) { info('Le jeu est terminé', 'Merci de votre participation ! Les résultats du tirage au sort seront annoncés dans le groupe.'); return; }
+    if (e.apres) { info('Le jeu est terminé', 'Merci de votre participation ! Les résultats du tirage au sort seront affichés sur le site.'); return; }
     lot = typeof e.lot === 'number' ? e.lot : -1;
     code = e.code || '';
     tirage = !!e.tirage;
