@@ -3804,7 +3804,9 @@ function parisDate(){var d=window.__VX_NOW?new Date(window.__VX_NOW):new Date();
 var dt=parisDate();if(dt<V0||dt>V1)return;
 var enCours=true,suite=null;
 if(typeof afficherAnnonce==="function"){var _aff=afficherAnnonce;afficherAnnonce=function(r){if(enCours){suite=function(){_aff(r)};return}return _aff(r)}}
-function fin(){var o=document.getElementById("popup-voeux");if(o)o.remove();document.removeEventListener("keydown",esc);enCours=false;if(suite){var f=suite;suite=null;f()}}
+var roueAttente=false;
+if(typeof afficherPopupRoue==="function"){var _roue=afficherPopupRoue;afficherPopupRoue=function(){if(enCours){roueAttente=true;return}return _roue.apply(this,arguments)}}
+function fin(){var o=document.getElementById("popup-voeux");if(o)o.remove();document.removeEventListener("keydown",esc);enCours=false;if(suite){var f=suite;suite=null;f()}if(roueAttente){roueAttente=false;afficherPopupRoue()}}
 function esc(e){if(e.key==="Escape")fin()}
 function ouvrir(){var o=document.createElement("div");o.id="popup-voeux";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Voeux de fin d'année");
  o.innerHTML='<div class="vbox"><button type="button" class="vx" aria-label="Fermer">×</button><video playsinline preload="auto" poster="voeux-2026-poster.jpg" aria-label="Vidéo de voeux : Les Essences Parfumées d\'Aphrodite vous souhaitent d\'excellentes fêtes de fin d\'année"><source src="voeux-2026.mp4" type="video/mp4"></video></div>';
