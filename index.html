@@ -3787,6 +3787,37 @@ html.bf-on #m-prix{display:none}
 #popup-bf .bfplay small{font-weight:400;font-size:13px}
 #popup-bf .bfson{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;border:2px solid #fff;border-radius:30px;background:#C0182B;color:#fff;font-weight:700;font-size:17px;padding:12px 22px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
 </style>
+<style>
+#popup-voeux{position:fixed;inset:0;z-index:10002;background:rgba(0,0,0,.8);display:flex;align-items:center;justify-content:center}
+#popup-voeux .vbox{position:relative;width:min(94vw,88vh,880px);aspect-ratio:1/1;background:#000;border-radius:14px;overflow:hidden;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+#popup-voeux video{width:100%;height:100%;object-fit:contain;display:block}
+#popup-voeux .vx{position:absolute;top:8px;right:8px;z-index:2;width:38px;height:38px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:#111;font-size:24px;line-height:1;cursor:pointer}
+#popup-voeux .vson{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:2;border:2px solid #fff;border-radius:30px;background:#7a1f3d;color:#fff;font-weight:700;font-size:17px;padding:12px 22px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.5)}
+</style>
+<script id="voeux-js">
+(function(){
+"use strict";
+var V0="2026-12-24",V1="2026-12-31";
+function parisDate(){var d=window.__VX_NOW?new Date(window.__VX_NOW):new Date();
+ var p=new Intl.DateTimeFormat("fr-CA",{timeZone:"Europe/Paris",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(d),o={};
+ p.forEach(function(x){o[x.type]=x.value});return o.year+"-"+o.month+"-"+o.day}
+var dt=parisDate();if(dt<V0||dt>V1)return;
+var enCours=true,suite=null;
+if(typeof afficherAnnonce==="function"){var _aff=afficherAnnonce;afficherAnnonce=function(r){if(enCours){suite=function(){_aff(r)};return}return _aff(r)}}
+function fin(){var o=document.getElementById("popup-voeux");if(o)o.remove();document.removeEventListener("keydown",esc);enCours=false;if(suite){var f=suite;suite=null;f()}}
+function esc(e){if(e.key==="Escape")fin()}
+function ouvrir(){var o=document.createElement("div");o.id="popup-voeux";o.setAttribute("role","dialog");o.setAttribute("aria-modal","true");o.setAttribute("aria-label","Voeux de fin d'année");
+ o.innerHTML='<div class="vbox"><button type="button" class="vx" aria-label="Fermer">×</button><video playsinline preload="auto" poster="voeux-2026-poster.jpg" aria-label="Vidéo de voeux : Les Essences Parfumées d\'Aphrodite vous souhaitent d\'excellentes fêtes de fin d\'année"><source src="voeux-2026.mp4" type="video/mp4"></video></div>';
+ document.body.appendChild(o);var v=o.querySelector("video"),box=o.querySelector(".vbox");
+ o.querySelector(".vx").addEventListener("click",fin);o.addEventListener("click",function(e){if(e.target===o)fin()});
+ document.addEventListener("keydown",esc);v.addEventListener("ended",fin);v.addEventListener("error",fin);
+ function son(){v.muted=false;v.volume=1;var q=v.play();if(q&&q.catch)q.catch(function(){});var b=box.querySelector(".vson");if(b)b.remove()}
+ function sonBtn(){var b=document.createElement("button");b.type="button";b.className="vson";b.innerHTML="🔊 Activer le son";b.addEventListener("click",function(e){e.stopPropagation();son()});box.appendChild(b);v.addEventListener("click",function(){if(v.muted)son()})}
+ v.muted=false;var pr=v.play();
+ if(pr&&pr.catch)pr.catch(function(){v.muted=true;var p2=v.play();if(p2&&p2.catch)p2.catch(function(){});sonBtn()})}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",ouvrir);else ouvrir();
+})();
+</script>
 <script id="bf-js">
 (function(){
 function paris(){var d=window.__BF_NOW?new Date(window.__BF_NOW):new Date();
