@@ -42,6 +42,7 @@
   textarea{width:100%;font:inherit;font-size:1.05rem;padding:12px;min-height:110px;border:2px solid #7a1f3d;border-radius:10px;background:#fff;color:#2b1220}
   .invit{margin:18px 0 0;padding:16px 12px;border-top:2px solid #e6cdb8;text-align:left}
   .invit h3{margin:0 0 6px;font-size:1.15rem;color:#7a1f3d;text-align:center}
+  .champ input[aria-invalid=true]{border:3px solid #d0021b;background:#fff1f2}
   .erreur{margin:10px 0 0;padding:10px 12px;background:#fdecee;border:2px solid #9b1c2e;border-radius:10px;color:#6b0f1e;font-weight:bold;text-align:left}
   .bascule{margin:14px 0 0;text-align:center}
   button{font:inherit;font-size:1.15rem;font-weight:bold;background:#7a1f3d;color:#fff;border:2px solid #7a1f3d;border-radius:999px;padding:14px 30px;min-height:52px;cursor:pointer}
@@ -95,6 +96,7 @@
       <div class="champ"><label for="i-mail">Adresse e-mail</label><input type="email" id="i-mail" autocomplete="email" required></div>
       <div class="champ"><label for="i-tel">Téléphone</label><input type="tel" id="i-tel" autocomplete="tel" placeholder="06 XX XX XX XX" required></div>
       <div class="champ"><label for="i-adresse">Adresse (numéro et rue)</label><input type="text" id="i-adresse" autocomplete="address-line1" required></div>
+      <div class="champ"><label for="i-adresse2">Complément d’adresse (facultatif)</label><input type="text" id="i-adresse2" autocomplete="address-line2" placeholder="Ex. : Résidence Les Lilas, bâtiment H, 3e étage"></div>
       <div class="champ"><label for="i-cp">Code postal</label><input type="text" id="i-cp" inputmode="numeric" autocomplete="postal-code" maxlength="5" required></div>
       <div class="champ"><label for="i-ville">Ville</label><input type="text" id="i-ville" autocomplete="address-level2" required></div>
       <div class="champ"><label for="i-naiss">Date de naissance</label><input type="text" id="i-naiss" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="bday" required aria-describedby="i-naiss-aide"><p class="aide" id="i-naiss-aide">Pour vous offrir votre carte cadeau le jour de votre anniversaire. Tapez les chiffres, les / se mettent tout seuls.</p></div>
@@ -514,18 +516,28 @@
   $('f-inscription').addEventListener('submit', function (ev) {
     ev.preventDefault();
     erreur('e-inscription', '');
-    var prenom = $('i-prenom').value.trim(), nom = $('i-nom').value.trim(), mail = $('i-mail').value.trim(), mdp = $('i-mdp').value, tel = $('i-tel').value.trim(), adresse = $('i-adresse').value.trim(), cp = $('i-cp').value.trim(), ville = $('i-ville').value.trim(), naissBrut = $('i-naiss').value, naiss = dateIso(naissBrut);
-    if (!prenom || !nom) { erreur('e-inscription', 'Merci d’indiquer votre prénom et votre nom.'); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { erreur('e-inscription', 'Merci d’indiquer une adresse e-mail valide.'); return; }
-    if (tel.replace(/\D/g, '').length < 9) { erreur('e-inscription', 'Merci d’indiquer votre numéro de téléphone.'); return; }
-    if (!adresse) { erreur('e-inscription', 'Merci d’indiquer votre adresse (numéro et rue).'); return; }
-    if (!/^\d{5}$/.test(cp)) { erreur('e-inscription', 'Merci d’indiquer votre code postal (5 chiffres).'); return; }
-    if (!ville) { erreur('e-inscription', 'Merci d’indiquer votre ville.'); return; }
-    if (!naiss) { erreur('e-inscription', naissBrut ? 'Date de naissance : merci de l’écrire sous la forme jour/mois/année, par exemple 12/05/1980.' : 'Merci d’indiquer votre date de naissance.'); return; }
-    if (!/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(mdp)) { erreur('e-inscription', 'Le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @).'); return; }
+    var prenom = $('i-prenom').value.trim(), nom = $('i-nom').value.trim(), mail = $('i-mail').value.trim(), mdp = $('i-mdp').value, tel = $('i-tel').value.trim(), adresse = $('i-adresse').value.trim(), adresse2 = $('i-adresse2').value.trim(), cp = $('i-cp').value.trim(), ville = $('i-ville').value.trim(), naissBrut = $('i-naiss').value, naiss = dateIso(naissBrut);
+    var ids = ['i-prenom','i-nom','i-mail','i-tel','i-adresse','i-cp','i-ville','i-naiss','i-mdp'], mauvais = [], details = [];
+    ids.forEach(function (i) { $(i).removeAttribute('aria-invalid'); });
+    function ko(i, texte) { mauvais.push(i); if (texte) { details.push(texte); } }
+    if (!prenom) { ko('i-prenom'); }
+    if (!nom) { ko('i-nom'); }
+    if (!mail) { ko('i-mail'); } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) { ko('i-mail', 'l’adresse e-mail n’est pas valide'); }
+    if (!tel) { ko('i-tel'); } else if (tel.replace(/\D/g, '').length < 9) { ko('i-tel', 'le numéro de téléphone n’est pas complet'); }
+    if (!adresse) { ko('i-adresse'); }
+    if (!cp) { ko('i-cp'); } else if (!/^\d{5}$/.test(cp)) { ko('i-cp', 'le code postal doit avoir 5 chiffres'); }
+    if (!ville) { ko('i-ville'); }
+    if (!naissBrut.trim()) { ko('i-naiss'); } else if (!naiss) { ko('i-naiss', 'la date de naissance s’écrit jour/mois/année, par exemple 12/05/1980'); }
+    if (!mdp) { ko('i-mdp'); } else if (!/^(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/.test(mdp)) { ko('i-mdp', 'le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @)'); }
+    if (mauvais.length) {
+      mauvais.forEach(function (i) { $(i).setAttribute('aria-invalid', 'true'); });
+      erreur('e-inscription', 'Veuillez remplir les informations manquantes : les cases à compléter sont entourées en rouge.' + (details.length ? ' Attention : ' + details.join(' ; ') + '.' : ''));
+      $(mauvais[0]).focus();
+      return;
+    }
     var pa = $('i-a').checked, pn = $('i-n').checked;
     $('b-inscription').disabled = true;
-    appel('/inscription', { jeu: true, prenom: prenom, nom: nom, mail: mail, mdp: mdp, parrainJeton: lsGet('roue_parrain') || '', tel: tel, adresse: adresse, cp: cp, ville: ville, naissance: naiss, accepte: pa, newsletter: pn, aucun: !pa && !pn }, false).then(function (r) {
+    appel('/inscription', { jeu: true, prenom: prenom, nom: nom, mail: mail, mdp: mdp, parrainJeton: lsGet('roue_parrain') || '', tel: tel, adresse: adresse, adresse2: adresse2, cp: cp, ville: ville, naissance: naiss, accepte: pa, newsletter: pn, aucun: !pa && !pn }, false).then(function (r) {
       $('b-inscription').disabled = false;
       if (!r.ok) { erreur('e-inscription', r.j.erreur || 'Un souci est survenu. Réessayez dans un instant.'); return; }
       $('c-mail').value = mail;
@@ -533,6 +545,7 @@
       aller($('s-confirm'));
     });
   });
+  $('f-inscription').addEventListener('input', function (ev) { if (ev.target && ev.target.removeAttribute) { ev.target.removeAttribute('aria-invalid'); } });
   $('f-connexion').addEventListener('submit', function (ev) {
     ev.preventDefault();
     erreur('e-connexion', '');

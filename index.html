@@ -741,6 +741,7 @@ footer{background:var(--brun);color:rgba(253,250,247,.8);padding:55px 24px 26px}
 .form-field label{display:block;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;color:var(--brun-m);margin-bottom:5px}
 .form-field input{width:100%;border:2px solid rgba(201,169,110,.3);border-radius:30px;padding:10px 16px;font-size:14px;font-family:'Lato',sans-serif;color:var(--brun);outline:none;transition:var(--tr)}
 .form-field input:focus{border-color:var(--dore)}
+.form-field input[aria-invalid=true]{border:3px solid #d0021b;background:#fff1f2}
 .fid-barre{background:var(--beige);border-radius:var(--r-sm);padding:20px;margin-bottom:14px;border:1px solid rgba(201,169,110,.2)}
 .fid-pts{font-family:'Playfair Display',serif;font-size:36px;font-weight:700;color:var(--terra)}
 .fid-palier{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid rgba(201,169,110,.15)}
@@ -2980,7 +2981,7 @@ window.exhcPreselect = function(e){
       '<div class="form-field"><label for="c-email">E-mail *</label><input id="c-email" type="email" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="votre@email.com" value="' + H(old.email) + '"/></div>' +
       '<div class="form-field"><label for="c-tel">Téléphone *</label><input id="c-tel" type="tel" autocomplete="tel" placeholder="06 XX XX XX XX" value="' + H(old.tel) + '"/></div>' +
       '<div class="form-field"><label for="c-adresse">Adresse *</label><input id="c-adresse" type="text" autocomplete="address-line1" placeholder="Numéro et rue" value="' + H(old.adresse) + '"/></div>' +
-      '<div class="form-field"><label for="c-adresse2">Complément d\'adresse</label><input id="c-adresse2" type="text" autocomplete="address-line2" placeholder="Appartement, bâtiment, étage..." value="' + H(old.adresse2) + '"/></div>' +
+      '<div class="form-field"><label for="c-adresse2">Complément d\'adresse</label><input id="c-adresse2" type="text" autocomplete="address-line2" placeholder="Ex. : Résidence Les Lilas, bâtiment H, 3e étage" value="' + H(old.adresse2) + '"/></div>' +
       '<div style="display:flex;gap:10px"><div class="form-field" style="flex:1"><label for="c-cp">Code postal *</label><input id="c-cp" type="text" autocomplete="postal-code" placeholder="69540" maxlength="5" value="' + H(old.cp) + '"/></div>' +
       '<div class="form-field" style="flex:2"><label for="c-ville">Ville *</label><input id="c-ville" type="text" autocomplete="address-level2" placeholder="Irigny" value="' + H(old.ville) + '"/></div></div>' +
       '<div class="form-field"><label for="c-datenaissance">🎂 Date de naissance * <span style="font-weight:400;font-style:italic;font-size:12px">(pour vous offrir votre carte cadeau le jour de votre anniversaire)</span></label><input id="c-datenaissance" type="text" inputmode="numeric" placeholder="JJ/MM/AAAA" maxlength="10" autocomplete="bday" oninput="saisieDate(this)" onblur="saisieDate(this,true)" value="' + H(dateAffichee(old.dateNaissance)) + '"/></div>' +
@@ -2992,10 +2993,24 @@ window.exhcPreselect = function(e){
   window.creerCompte = function () {
     var v = function (id) { var x = $(id); return x ? String(x.value || "").trim() : ""; };
     var prenom = v("c-prenom"), nom = v("c-nom"), mail = v("c-email"), mdp = $("c-mdp") ? $("c-mdp").value : "", nais = window.dateIso(v("c-datenaissance")), naisBrut = v("c-datenaissance");
-    if (naisBrut && !nais) return dire("Date de naissance : merci de l'écrire sous la forme jour/mois/année, par exemple 12/05/1980.");
-    if (!prenom || !nom || !mail || !mdp || !nais || !v("c-tel") || !v("c-adresse") || !v("c-cp") || !v("c-ville")) return dire("Merci de remplir tous les champs marqués d'une étoile (*) : nom, e-mail, téléphone, adresse, date de naissance et mot de passe.");
+    var champsC = ["c-prenom", "c-nom", "c-email", "c-tel", "c-adresse", "c-cp", "c-ville", "c-datenaissance", "c-mdp"], mauvaisC = [], detailsC = [];
+    champsC.forEach(function (i) { var x = $(i); if (x) x.removeAttribute("aria-invalid"); });
+    var koC = function (i, t) { mauvaisC.push(i); if (t) detailsC.push(t); };
+    if (!prenom) koC("c-prenom");
+    if (!nom) koC("c-nom");
+    if (!mail) koC("c-email"); else if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail)) koC("c-email", "l'adresse e-mail n'est pas valide");
+    if (!v("c-tel")) koC("c-tel"); else if (v("c-tel").replace(/\D/g, "").length < 9) koC("c-tel", "le numéro de téléphone n'est pas complet");
+    if (!v("c-adresse")) koC("c-adresse");
+    if (!v("c-cp")) koC("c-cp"); else if (!/^\d{5}$/.test(v("c-cp"))) koC("c-cp", "le code postal doit avoir 5 chiffres");
+    if (!v("c-ville")) koC("c-ville");
+    if (!naisBrut) koC("c-datenaissance"); else if (!nais) koC("c-datenaissance", "la date de naissance s'écrit jour/mois/année, par exemple 12/05/1980");
+    if (!mdp) koC("c-mdp"); else if (!mdpFort(mdp)) koC("c-mdp", "le mot de passe doit contenir au moins 8 caractères, une majuscule, un chiffre et un caractère spécial (par exemple ! ? # @)");
+    if (mauvaisC.length) {
+      mauvaisC.forEach(function (i) { var x = $(i); if (x) { x.setAttribute("aria-invalid", "true"); x.addEventListener("input", function () { x.removeAttribute("aria-invalid"); }, { once: true }); } });
+      var p1 = $(mauvaisC[0]); if (p1 && p1.focus) p1.focus();
+      return dire("Veuillez remplir les informations manquantes : les cases à compléter sont entourées en rouge." + (detailsC.length ? " Attention : " + detailsC.join(" ; ") + "." : ""));
+    }
     var pf = lirePrefs("c");
-    if (!mdpFort(mdp)) return dire(MSG_MDP);
     setAdr({ adresse: v("c-adresse"), adresse2: v("c-adresse2"), cp: v("c-cp"), ville: v("c-ville") });
     var b = $("c-btn"); if (b) { b.disabled = true; b.textContent = "Création en cours…"; }
     api("/inscription", { jeton: JETON || undefined, parrainJeton: lsGet("aph_parrain") || undefined, prenom: prenom, nom: nom, mail: mail, mdp: mdp, tel: v("c-tel"), adresse: v("c-adresse"), cp: v("c-cp"), ville: v("c-ville"), naissance: nais, accepte: pf.a, newsletter: pf.n, aucun: pf.x }, false).then(function (r) {
