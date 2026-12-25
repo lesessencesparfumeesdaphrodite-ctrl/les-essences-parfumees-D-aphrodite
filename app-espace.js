@@ -274,6 +274,7 @@ var AN=[],anInfo=null;
 function propre(n){return String(n||'').replace(/^[^A-Za-zÀ-ÿ0-9]+/,'').trim();}
 function chipNom(n){var t=propre(n).split(/\s+/);if(t.length>=2&&t[0]===t[0].toUpperCase())return t[1]+' '+t[0].charAt(0)+'.';return t[0]||'';}
 function cleN(s){return norm(s).split(/\s+/).filter(Boolean).sort().join(' ');}
+function cleN2(s){return norm(s).replace(/[^a-z0-9]+/g,' ').split(' ').filter(Boolean).sort().join(' ');}
 function contactAn(a){
   var src=cacheGet(a.qui==='Filleule'?'filleules':'clients'),liste=src&&src.d?(a.qui==='Filleule'?src.d.filleules:src.d.clients)||[]:[],k=cleN(a.nom),mail='',tel=a.tel||'';
   for(var n=0;n<liste.length;n++){if(cleN(liste[n].nom)===k){mail=liste[n].mail||'';tel=liste[n].tel||'';break;}}
@@ -291,15 +292,15 @@ ESPACE.anniv=function(){
 };
 var ANM=null,clFrom=null,fiPend=null,fiFrom=false;
 ESPACE.ouvrirAn=function(i){
-  var a=AN[i];if(!a)return;var fil=a.qui==='Filleule',src=cacheGet(fil?'filleules':'clients'),liste=src&&src.d?(fil?src.d.filleules:src.d.clients)||[]:[],k=cleN(a.nom),f=null;
-  for(var n=0;n<liste.length;n++){if(cleN(liste[n].nom)===k){f=liste[n];break;}}
+  var a=AN[i];if(!a)return;var fil=a.qui==='Filleule',src=cacheGet(fil?'filleules':'clients'),liste=src&&src.d?(fil?src.d.filleules:src.d.clients)||[]:[],k=cleN2(a.nom),f=null;
+  for(var n=0;n<liste.length;n++){if(cleN2(liste[n].nom)===k){f=liste[n];break;}}
   if(!f){var z=$('an-zone');if(z&&!z.querySelector('.msg.intr'))z.insertAdjacentHTML('afterbegin','<p class="msg intr" style="color:#a3301f">Fiche de '+esc(a.nom)+' introuvable (le nom n\'est pas écrit pareil dans les fiches).</p>');return;}
   if(fil){fiPend=f.id;fiQ='';fiFrom=true;aller('filleules');}else{CL=liste;clPend=f.id;clFrom='anniv';aller('clients');}
 };
 ESPACE.annivSms=function(i){
   var a=AN[i];if(!a)return;
-  var src=cacheGet('clients'),liste=src&&src.d?src.d.clients||[]:[],k=cleN(a.nom),c=null;
-  for(var n=0;n<liste.length;n++){if(cleN(liste[n].nom)===k){c=liste[n];break;}}
+  var src=cacheGet('clients'),liste=src&&src.d?src.d.clients||[]:[],k=cleN2(a.nom),c=null;
+  for(var n=0;n<liste.length;n++){if(cleN2(liste[n].nom)===k){c=liste[n];break;}}
   if(!c||!c.tel){var z=$('an-zone');if(z&&!z.querySelector('.msg.intr'))z.insertAdjacentHTML('afterbegin','<p class="msg intr" style="color:#a3301f">Fiche ou téléphone de '+esc(a.nom)+' introuvable.</p>');return;}
   var pre=chipNom(a.nom).split(' ')[0],auj=new Date().toISOString().slice(0,10);
   var bons=(c.bons||[]).filter(function(b){return b.type==='Anniversaire'&&!b.utilise&&(!b.fin||b.fin>=auj);}).sort(function(x,y){return (y.fin||'').localeCompare(x.fin||'');});
