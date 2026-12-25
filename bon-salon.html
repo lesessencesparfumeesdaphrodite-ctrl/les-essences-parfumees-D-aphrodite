@@ -598,15 +598,23 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
 
   <div id="formCard">
 
-    <div class="card">
+    <div class="card" id="modeCard">
+      <p class="section-label">Type de vente</p>
+      <div class="field" style="margin-bottom:0"><select id="f-mode" onchange="setMode()" aria-label="Type de vente">
+        <option value="cliente" selected>Client(e)</option>
+        <option value="passage">Passage</option>
+      </select></div>
+    </div>
+
+    <div class="card" id="coordCard">
       <p class="section-label">Coordonnées</p>
       <div class="civ-row">
         <label class="civ-opt"><input type="radio" name="civ" value="M"> M</label>
         <label class="civ-opt"><input type="radio" name="civ" value="Mme" checked> Mme</label>
       </div>
       <div class="row2">
-        <div class="field"><label>Nom <small style="font-weight:400">(facultatif)</small></label><input type="text" id="f-nom" autocomplete="off"></div>
-        <div class="field"><label>Prénom <small style="font-weight:400">(facultatif)</small></label><input type="text" id="f-prenom" autocomplete="off"></div>
+        <div class="field"><label>Nom <small style="font-weight:400">(obligatoire, en majuscules)</small></label><input type="text" id="f-nom" autocomplete="off" style="text-transform:uppercase" onblur="this.value=this.value.toUpperCase()"></div>
+        <div class="field"><label>Prénom <small style="font-weight:400">(obligatoire)</small></label><input type="text" id="f-prenom" autocomplete="off" style="text-transform:capitalize" onblur="this.value=formePrenom(this.value)"></div>
       </div>
       <div id="sugNom" role="listbox" aria-label="Clientes déjà connues" style="display:none;margin:0 0 10px;border:1.5px solid rgba(201,169,110,.7);border-radius:12px;background:#fff;overflow:hidden"></div>
       <div class="field"><label>Société (le cas échéant)</label><input type="text" id="f-societe"></div>
@@ -617,10 +625,10 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
         <div class="field"><label>Ville</label><input type="text" id="f-ville"></div>
       </div>
       <div class="row2">
-        <div class="field"><label>Téléphone</label><input type="tel" id="f-tel" placeholder="06 12 34 56 78" onchange="chercherCliente()"></div>
-        <div class="field"><label>Date de naissance</label><input type="text" id="f-naissance" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" maxlength="10" oninput="saisieNaissance(event)" onblur="majNaissance()"></div>
+        <div class="field"><label>Téléphone <small style="font-weight:400">(obligatoire)</small></label><input type="tel" id="f-tel" placeholder="06 12 34 56 78" onchange="chercherCliente()"></div>
+        <div class="field"><label>Date de naissance <small style="font-weight:400">(obligatoire)</small></label><input type="text" id="f-naissance" inputmode="numeric" autocomplete="off" placeholder="JJ/MM/AAAA" maxlength="10" oninput="saisieNaissance(event)" onblur="majNaissance()"></div>
       </div>
-      <div class="field"><label>E-mail <span style="font-size:11px;color:var(--text-soft)">(e-mail ou téléphone : au moins un)</span></label><input type="email" id="f-email" placeholder="vous@exemple.fr" onchange="chercherCliente()"></div>
+      <div class="field"><label>E-mail <span style="font-size:11px;color:var(--text-soft)">(obligatoire)</span></label><input type="email" id="f-email" placeholder="vous@exemple.fr" onchange="chercherCliente()"></div>
       <div class="field">
         <label>Envoi du bon de commande souhaité par la cliente</label>
         <div class="civ-row" style="margin-bottom:0">
@@ -631,7 +639,7 @@ function(t){t.__bidiEngine__=t.prototype.__bidiEngine__=function(t){var r,n,i,a,
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="fidCard">
       <p class="section-label">Fidélité (1 € dépensé, hors port = 1 point)</p>
             <div class="pts-box" id="ptsBox">Saisissez l'e-mail ou le téléphone : les points de la cliente s'affichent ici.</div>
       <div id="bonChips"></div>
@@ -1081,13 +1089,42 @@ document.addEventListener('DOMContentLoaded', ()=>{
 
 function markInvalid(id, invalid){ document.getElementById(id).classList.toggle('invalid', invalid); }
 
+let validMsg = '';
+/* Prénom : première lettre en majuscule, le reste en minuscules (Marie-Claire, Anne Sophie…) */
+function formePrenom(t){ return String(t||'').trim().toLowerCase().replace(/(^|[\s\-'’])(\p{L})/gu, function(m,a,b){ return a + b.toUpperCase(); }); }
+function modeVente(){ const e = document.getElementById('f-mode'); return (e && e.value) || 'cliente'; }
+function setMode(){
+  const pas = modeVente() === 'passage';
+  ['coordCard','fidCard'].forEach(function(id){ const e = document.getElementById(id); if(e) e.style.display = pas ? 'none' : ''; });
+  if(pas){
+    selectedBon = null; remiseAuto = false;
+    document.getElementById('f-remise').value = 0;
+    document.getElementById('bonChips').innerHTML = '';
+    try{ calcTotals(); }catch(e){}
+  }
+}
 function validate(){
-  /* Rien n'est obligatoire : une vente sans nom ni contact est acceptée. On vérifie seulement qu'une adresse e-mail saisie est valide. */
-  const mail = document.getElementById('f-email').value.trim();
-  const mailOk = !mail || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail);
-  markInvalid('f-prenom', false); markInvalid('f-nom', false); markInvalid('f-tel', false);
-  markInvalid('f-email', !mailOk);
-  return mailOk;
+  validMsg = '';
+  const g = function(id){ return document.getElementById(id).value.trim(); };
+  /* Vente de passage : aucune coordonnée demandée (le montant seul suffit). */
+  if(modeVente() === 'passage'){ ['f-nom','f-prenom','f-tel','f-email','f-naissance'].forEach(function(id){ markInvalid(id,false); }); return true; }
+  /* Cliente : nom, prénom, téléphone, e-mail et date de naissance obligatoires (l'adresse reste facultative). */
+  const mail = g('f-email');
+  const mailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(mail);
+  const manque = [];
+  if(!g('f-nom')) manque.push('le nom');
+  if(!g('f-prenom')) manque.push('le prénom');
+  if(!g('f-tel')) manque.push('le téléphone');
+  if(!mail) manque.push("l'e-mail");
+  if(!lireNaissance(g('f-naissance'))) manque.push('la date de naissance');
+  markInvalid('f-nom', !g('f-nom'));
+  markInvalid('f-prenom', !g('f-prenom'));
+  markInvalid('f-tel', !g('f-tel'));
+  markInvalid('f-email', !mail || !mailOk);
+  markInvalid('f-naissance', !lireNaissance(g('f-naissance')));
+  if(manque.length){ validMsg = 'À compléter : ' + manque.join(', ') + '.'; return false; }
+  if(!mailOk){ validMsg = "Vérifiez l'adresse e-mail."; return false; }
+  return true;
 }
 
 function getLines(){
@@ -1107,7 +1144,7 @@ function getLines(){
 }
 
 async function submitForm(){
-  if(!validate()){ showToast("Vérifiez l'adresse e-mail (ou laissez la case vide)."); return; }
+  if(!validate()){ showToast(validMsg || "Vérifiez les informations de la cliente."); return; }
   const lines = getLines();
   if(lines.length === 0){ showToast('Ajoutez au moins un produit à la commande'); return; }
   const cadeauTxt = ((document.getElementById('f-cadeau') || {}).value || '').trim();
@@ -1121,24 +1158,27 @@ async function submitForm(){
   btn.disabled = true; btn.textContent = 'Enregistrement…';
 
   const totals = calcTotals();
-  const civ = document.querySelector('input[name=civ]:checked')?.value || '';
+  const pas = modeVente() === 'passage';
+  const val = function(id){ return pas ? '' : document.getElementById(id).value.trim(); };
+  const civ = pas ? '' : (document.querySelector('input[name=civ]:checked')?.value || '');
   const payEl = document.querySelector('input[name=pay]:checked');
 
   const entry = {
     id: Date.now() + '-' + Math.random().toString(36).slice(2,7),
     savedAt: new Date().toISOString(),
     event: document.getElementById('eventName').value.trim(),
-    civ, prenom: document.getElementById('f-prenom').value.trim(),
-    nom: document.getElementById('f-nom').value.trim(),
-    societe: document.getElementById('f-societe').value.trim(),
-    adresse: document.getElementById('f-adresse').value.trim(),
-    complement: document.getElementById('f-complement').value.trim(),
-    cp: document.getElementById('f-cp').value.trim(),
-    ville: document.getElementById('f-ville').value.trim(),
-    tel: document.getElementById('f-tel').value.trim(),
-    email: document.getElementById('f-email').value.trim(),
-    envoiPref: document.querySelector('input[name=envoi]:checked')?.value || '',
-    naissance: lireNaissance(document.getElementById('f-naissance').value),
+    typeVente: pas ? 'passage' : 'cliente',
+    civ, prenom: formePrenom(val('f-prenom')),
+    nom: val('f-nom').toUpperCase(),
+    societe: val('f-societe'),
+    adresse: val('f-adresse'),
+    complement: val('f-complement'),
+    cp: val('f-cp'),
+    ville: val('f-ville'),
+    tel: val('f-tel'),
+    email: val('f-email'),
+    envoiPref: pas ? '' : (document.querySelector('input[name=envoi]:checked')?.value || ''),
+    naissance: pas ? '' : lireNaissance(document.getElementById('f-naissance').value),
     fidelite: document.getElementById('f-fidelite').value,
     lines,
     total: totals.total, promoDiscount: totals.promoDiscount, remise: totals.remise, port: totals.port, montantTotal: totals.finalTotal,
@@ -1823,6 +1863,7 @@ function resetForm(){
   selectedBon = null;
   document.getElementById("ptsBox").textContent = "Saisissez l'e-mail ou le téléphone : les points de la cliente s'affichent ici.";
   document.getElementById("bonChips").innerHTML = "";
+  { const rc = document.getElementById('f-mode'); if(rc) rc.value = 'cliente'; setMode(); }
   addLine();
   setToday();
   document.getElementById('confirmCard').style.display = 'none';
