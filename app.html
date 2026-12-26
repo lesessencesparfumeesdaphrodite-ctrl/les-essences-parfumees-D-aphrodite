@@ -126,6 +126,7 @@ body{background:#FFFDF9}
 .nv{display:flex;align-items:center;gap:12px;text-align:left;padding:14px 14px;background:#fff;border:1px solid rgba(201,169,110,.7);border-left:4px solid var(--terra);border-radius:12px;color:var(--brun);font-weight:700;font-size:14.5px;min-height:64px}
 .nv svg{flex:none;color:var(--terra)}.nv:active{background:var(--sable)}
 .nv{position:relative}.pt{position:absolute;top:8px;right:10px;min-width:26px;height:26px;padding:0 7px;border-radius:13px;background:#c0182a;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center}.pt[hidden]{display:none}#ptanniv,#ptcmd{top:-9px;right:-4px}
+.alertes-zone{margin:16px 0 4px;text-align:center}.alertes-bt{min-height:48px;padding:10px 18px;border-radius:24px;border:1.5px solid rgba(201,169,110,.8);background:var(--sable);color:var(--brun);font:inherit;font-size:15px;font-weight:700;cursor:pointer}.alertes-bt[hidden]{display:none}.alertes-msg{margin:8px 4px 0;font-size:14px;color:var(--brun)}.alertes-msg:empty{display:none}
 .activites{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
 .act{border:0;border-radius:12px;padding:18px 14px;text-align:left;color:#fff;min-height:92px}
 .act b{display:block;font-family:Georgia,serif;font-size:17px;margin-bottom:4px}.act small{font-size:12.5px;opacity:.9}
@@ -223,6 +224,7 @@ a.petit{display:inline-block;text-decoration:none;margin-right:6px}
         <a class="nv" href="https://www.lesessencesparfumeesdaphrodite.fr/" target="_blank" rel="noopener"><svg class="ic" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.2 3 14.8 0 18M12 3c-3 3.2-3 14.8 0 18"/></svg><span>Site internet</span></a>
         <a class="nv large" href="https://www.exhalessence.fr/" target="_blank" rel="noopener"><img alt="" src="data:image/png;base64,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"><span class="tx"><span>Site EXHALESSENCE</span><small>Votre espace distributeur</small></span></a>
       </div>
+          <div class="alertes-zone"><button type="button" class="alertes-bt" id="alertes" onclick="activerAlertes()" hidden>🔔 Activer les alertes sur ce téléphone</button><p class="alertes-msg" id="msg-alertes" role="status"></p></div>
     </div>
   </section>
   <section class="vue" id="v-creations"><div class="hub">
@@ -279,7 +281,33 @@ document.addEventListener('visibilitychange',function(){if(document.hidden)absen
 function retour(np){if(window.ESPACE&&ESPACE.retourInterne&&ESPACE.retourInterne(cur))return;aller(PARENT[cur]||'accueil',true);}
 window.addEventListener('popstate',function(){if(cur!=='accueil')retour(true);});
 function compterNouv(L){var n=L.filter(function(o){return estSite(o)&&(o.statut==='Reçue'||o.statut==='Nouvelle');}).length,e=document.getElementById('ptcmd');if(!e)return;e.hidden=!n;e.textContent=n>99?'99+':String(n);e.setAttribute('aria-label',n+' nouvelle'+(n>1?'s':'')+' commande'+(n>1?'s':'')+' du site');}
-function majPastille(){if(!code)return;post('/app/commandes').then(function(r){if(r.ok)compterNouv(r.j.commandes||[]);});if(window.ESPACE&&ESPACE.pastilleAnniv)ESPACE.pastilleAnniv();}
+function majPastille(){if(!code)return;post('/app/commandes').then(function(r){if(r.ok)compterNouv(r.j.commandes||[]);});if(window.ESPACE&&ESPACE.pastilleAnniv)ESPACE.pastilleAnniv();syncAlertes();try{if(navigator.clearAppBadge)navigator.clearAppBadge().catch(function(){});}catch(e){}}
+/* ---- alertes sur le téléphone (notifications, même app fermée) ---- */
+var VAPID='BMD6PqUfl4_lVWMTCmcAHe0S2YN6v-8OGd0i4FnujmUap7Q1URq81ns-8WcvqN00hlcYOiupdBIUm_3Z1nOsJ_w',syncFait=false;
+function cleApp(s){var p='='.repeat((4-s.length%4)%4),r=atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o;}
+function alertesOk(){return 'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;}
+function envoyerAbo(sub,test){return post('/app/push-abonner',{sub:sub.toJSON(),test:!!test});}
+function activerAlertes(){
+  var b=document.getElementById('alertes'),m=document.getElementById('msg-alertes');
+  if(!alertesOk()){m.textContent='Ce téléphone ne permet pas les alertes ici.';return;}
+  m.textContent='Un instant…';
+  Notification.requestPermission().then(function(p){
+    if(p!=='granted'){m.textContent='Les alertes sont refusées. Vous pouvez les autoriser dans les réglages du téléphone, rubrique Notifications de cette application.';return null;}
+    return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(s){return s||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:cleApp(VAPID)});});}).then(function(sub){return envoyerAbo(sub,true);}).then(function(r){
+      if(r&&r.ok){b.hidden=true;syncFait=true;m.textContent='✓ Alertes activées. Une notification de test arrive dans quelques secondes.';}
+      else m.textContent='Les alertes n\'ont pas pu être activées : '+((r&&r.j&&r.j.erreur)||'réessayez dans un instant.');
+    });
+  }).catch(function(e){m.textContent='Les alertes n\'ont pas pu être activées : '+e.message;});
+}
+function syncAlertes(){
+  var b=document.getElementById('alertes');if(!b)return;
+  if(!alertesOk()){b.hidden=true;return;}
+  if(Notification.permission!=='granted'){b.hidden=false;return;}
+  navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
+    if(!sub){b.hidden=false;return;}
+    b.hidden=true;if(code&&!syncFait){syncFait=true;envoyerAbo(sub,false);}
+  }).catch(function(){});
+}
 function aller(v,np){
   cur=v;if(!np&&v!=='accueil'){try{history.pushState({v:v},'');}catch(e){}}
   document.querySelectorAll('.vue').forEach(function(e){e.classList.remove('on');});
