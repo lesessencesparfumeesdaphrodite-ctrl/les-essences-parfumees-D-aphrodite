@@ -283,6 +283,37 @@ function contactAn(a){
   if(tel)return{k:'sms',t:'💬 SMS à envoyer',tel:tel};
   return{k:'non',t:'Pas d\'envoi (ni mail ni téléphone)'};
 }
+/* Pastille « Anniversaires » de l'accueil : SMS à envoyer (aujourd'hui et hier) pas encore envoyés depuis ce téléphone */
+var ANC=[];
+function jourIso(d){return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);}
+function cleSmsFait(a,j){return 'aph-smsfait-'+j+'-'+cleN2(a.nom);}
+function joursAn(){var n=new Date();return [n,new Date(n.getFullYear(),n.getMonth(),n.getDate()-1)];}
+function marquerSmsFait(a){
+  if(!a||!a.date)return;var mj=a.date.slice(5),js=joursAn(),j=jourIso(js[0]);
+  js.forEach(function(x){if(jourIso(x).slice(5)===mj)j=jourIso(x);});
+  try{localStorage.setItem(cleSmsFait(a,j),'1');}catch(e){}
+}
+function calcPastAn(){
+  var n=0;
+  ANC.forEach(function(a0){
+    if(!a0||!a0.date)return;var a={nom:propre(a0.nom),date:a0.date,qui:a0.qui,tel:a0.tel};
+    joursAn().forEach(function(j){
+      var ji=jourIso(j);if(ji.slice(5)!==a.date.slice(5))return;
+      if(contactAn(a).k!=='sms')return;
+      var fait=false;try{fait=!!localStorage.getItem(cleSmsFait(a,ji));}catch(e){}
+      if(!fait)n++;
+    });
+  });
+  var e=$('ptanniv');if(!e)return;
+  e.hidden=!n;e.textContent=n>99?'99+':String(n);
+  e.setAttribute('aria-label',n+' anniversaire'+(n>1?'s':'')+' à souhaiter par SMS');
+}
+ESPACE.pastilleAnniv=function(){
+  lire('anniv','/app/anniv',function(d){if(d)ANC=d.anniv||[];calcPastAn();});
+  lire('clients','/app/clients',function(){calcPastAn();});
+  lire('filleules','/app/filleules',function(){calcPastAn();});
+};
+ESPACE.smsFait=function(i){marquerSmsFait(AN[i]);};
 ESPACE.anniv=function(){
   ANM=null;
   $('v-anniv').innerHTML='<div class="liste" id="an-zone"></div>';
@@ -308,6 +339,7 @@ ESPACE.annivSms=function(i){
   function partir(tok){
     var q='?p='+encodeURIComponent(pre)+(bon?'&c='+encodeURIComponent(bon.code)+(bon.fin?'&f='+encodeURIComponent(bon.fin.split('-').reverse().join('/')):''):'')+(tok?'&t='+encodeURIComponent(tok):'');
     var txt='Joyeux anniversaire '+pre+',\n\nJ\'ai une petite surprise pour vous :\nhttps://www.lesessencesparfumeesdaphrodite.fr/carte-anniversaire.html'+q+'\n\nJe vous souhaite une excellente journée.';
+    marquerSmsFait(a);
     location.href='sms:'+tel+'?&body='+encodeURIComponent(txt);
   }
   post('/app/lien-compte',{id:c.id}).then(function(r){
@@ -330,7 +362,7 @@ function dessAn(){
   }
   var L=[];Object.keys(jm).forEach(function(d){jm[d].forEach(function(a){L.push({a:a,j:+d});});});L.sort(function(x,y){return x.j-y.j;});
   var liste=L.map(function(x){var a=x.a,pr=chipNom(a.nom).split(' ')[0],c=contactAn(a),dt=new Date(Y,M,x.j),n=Math.round((dt-now)/864e5);
-    var btn=c.k==='mail'?'<a class="mini" href="mailto:'+esc(c.mail)+'?subject='+encodeURIComponent('Joyeux anniversaire !')+'&body='+encodeURIComponent('Joyeux anniversaire '+pr+' ! Je pense à vous. Zulay — Les Essences Parfumées d\'Aphrodite')+'">Envoyer</a>':c.k==='sms'?(a.qui==='Filleule'?'<a class="mini" href="sms:'+esc(c.tel.replace(/\s/g,''))+'?&body='+encodeURIComponent('Joyeux anniversaire '+pr+' ! Je pense à vous. Zulay — Les Essences Parfumées d\'Aphrodite')+'">Envoyer</a>':'<button class="mini" type="button" onclick="ESPACE.annivSms('+a._i+')">Envoyer</button>'):'';
+    var btn=c.k==='mail'?'<a class="mini" href="mailto:'+esc(c.mail)+'?subject='+encodeURIComponent('Joyeux anniversaire !')+'&body='+encodeURIComponent('Joyeux anniversaire '+pr+' ! Je pense à vous. Zulay — Les Essences Parfumées d\'Aphrodite')+'">Envoyer</a>':c.k==='sms'?(a.qui==='Filleule'?'<a class="mini" onclick="ESPACE.smsFait('+a._i+')" href="sms:'+esc(c.tel.replace(/\s/g,''))+'?&body='+encodeURIComponent('Joyeux anniversaire '+pr+' ! Je pense à vous. Zulay — Les Essences Parfumées d\'Aphrodite')+'">Envoyer</a>':'<button class="mini" type="button" onclick="ESPACE.annivSms('+a._i+')">Envoyer</button>'):'';
     return '<div class="tache" style="cursor:pointer" onclick="if(!event.target.closest(\'a,button\'))ESPACE.ouvrirAn('+a._i+')"><div class="jour '+(a.qui==='Filleule'?'fil':'cli')+(n===0?' auj':'')+'">'+(n===0?'🎉':x.j+'<small>'+dt.toLocaleDateString('fr-FR',{month:'short'})+'</small>')+'</div><div style="flex:1"><div class="tn">'+esc(a.nom)+'</div><div class="ts">'+(a.qui==='Filleule'?'Filleul(e)':'Client(e)')+(n>=0?' · '+(n===0?'aujourd\'hui':n===1?'demain':'dans '+n+' jours'):'')+'</div><div class="ts"><span class="stat">'+c.t+'</span></div></div>'+btn+'</div>';}).join('');
   z.innerHTML='<h2 class="titre-g">Anniversaires</h2>'+etat(anInfo)+(AN.length?'':'<p class="msg" style="color:#a3301f">Notion n\'a renvoyé aucun anniversaire (0 reçu). Dis-le moi : la connexion de l\'appli à cette base est à vérifier.</p>')
    +'<div class="cal-nav"><button class="mini" onclick="ESPACE.moisAn(-1)" aria-label="Mois précédent">‹</button><b>'+MOIS[M]+' '+Y+'</b><button class="mini" onclick="ESPACE.moisAn(1)" aria-label="Mois suivant">›</button><button class="mini" onclick="ESPACE.moisAn(0)">Aujourd\'hui</button></div>'
