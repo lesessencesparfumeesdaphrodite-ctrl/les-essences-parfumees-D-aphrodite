@@ -734,6 +734,36 @@ footer{background:var(--brun);color:rgba(253,250,247,.8);padding:55px 24px 26px}
 
 /* ── Compte client ── */
 .compte-page{max-width:700px;margin:0 auto;padding:100px 24px 60px}
+.compte-page:has(.cmp){max-width:1060px}
+.cmp{display:flex;gap:28px;align-items:flex-start}
+.cmp-nav{width:272px;flex:none;position:sticky;top:96px;background:#fff;border:1px solid rgba(201,169,110,.25);border-radius:var(--r);box-shadow:var(--sh);padding:20px 0 10px}
+.cmp-hello{font-family:'Playfair Display',serif;font-size:21px;font-weight:700;color:var(--brun);margin:0;padding:0 22px 6px}
+.cmp-g{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;font-weight:700;color:var(--dore-txt);margin:0;padding:16px 22px 4px}
+.cmp-ul{list-style:none;margin:0;padding:0}
+.cmp-bas{border-top:1px solid rgba(201,169,110,.35);margin-top:12px;padding-top:6px}
+.cmp-bt{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;background:none;border:none;border-left:4px solid transparent;font-family:inherit;font-size:15px;color:var(--brun);padding:12px 22px 12px 18px;cursor:pointer;text-align:left;text-decoration:none}
+.cmp-bt svg{width:20px;height:20px;flex:none}
+.cmp-bt span:first-of-type{flex:1}
+.cmp-ch{color:var(--gris);font-size:20px;line-height:1}
+.cmp-bt:hover{background:#f6efe6}
+.cmp-bt:focus-visible{outline:2px solid var(--terra);outline-offset:-2px}
+.cmp-bt[aria-current="page"]{background:#f6efe6;border-left-color:var(--terra);color:var(--terra);font-weight:700}
+.cmp-main{flex:1;min-width:0}
+.cmp-sec{display:none}.cmp-sec.on{display:block}
+.cmp-i{width:20px;height:20px;flex:none;color:var(--terra)}
+.compte-titre .cmp-i{margin-right:2px}
+.fid-palier-nom .cmp-i{width:17px;height:17px;vertical-align:-3px;margin-right:6px}
+.cmp-ph{font-family:'Playfair Display',serif;font-size:26px;color:var(--brun);margin:0 0 16px;outline:none}
+.cmp-retour{display:none;margin-bottom:14px;font-size:13px;padding:8px 18px}
+@media(max-width:860px){
+.cmp{display:block}
+.cmp-nav{width:auto;position:static}
+.cmp.ouvert .cmp-nav{display:none}
+.cmp:not(.ouvert) .cmp-main{display:none}
+.cmp-retour{display:inline-flex}
+.cmp-bt{padding:15px 18px 15px 18px;font-size:16px}
+.cmp-ph{font-size:23px}
+}
 .aph-inter{display:flex;gap:12px;align-items:center;justify-content:space-between;margin:8px 0;font-size:13px;color:var(--brun-m);line-height:1.5}.aph-inter label{flex:1}.aph-inter input{appearance:none;-webkit-appearance:none;flex:none;width:46px;height:26px;border-radius:13px;background:#a89c94;position:relative;cursor:pointer;margin:0;border:0;transition:background .15s}.aph-inter input::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}.aph-inter input:checked{background:var(--terra)}.aph-inter input:checked::after{left:23px}.aph-inter input:focus-visible{outline:3px solid var(--brun);outline-offset:2px}
 .compte-card{background:white;border-radius:var(--r);box-shadow:var(--sh);padding:28px;margin-bottom:20px}
 .compte-titre{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--brun);margin-bottom:18px;display:flex;align-items:center;gap:10px}
@@ -3130,13 +3160,72 @@ window.exhcPreselect = function(e){
     });
   };
 
+  /* ================= Menu du compte : groupes, ordinateur (menu à gauche) et téléphone (liste puis page) ================= */
+  var CMP = { cur: null, u: null, mq: null };
+  var CMP_AVIS = "https://g.page/r/CcnMG7hOJyrXEBI/review";
+  var CMP_ICO = {"info": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-user-round\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <circle cx=\"12\" cy=\"8\" r=\"5\"/> <path d=\"M20 21a8 8 0 0 0-16 0\"/> </svg>", "pref": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-settings\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\"/> <circle cx=\"12\" cy=\"12\" r=\"3\"/> </svg>", "cmd": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-package\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\"/> <path d=\"M12 22V12\"/> <polyline points=\"3.29 7 12 12 20.71 7\"/> <path d=\"m7.5 4.27 9 5.15\"/> </svg>", "msg": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-message-square\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\"/> </svg>", "carte": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-gift\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M12 7v14\"/> <path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\"/> <path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\"/> <rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\"/> </svg>", "pts": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-award\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\"/> <circle cx=\"12\" cy=\"8\" r=\"6\"/> </svg>", "par": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-handshake\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"m11 17 2 2a1 1 0 1 0 3-3\"/> <path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\"/> <path d=\"m21 3 1 11h-2\"/> <path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\"/> <path d=\"M3 4h8\"/> </svg>", "roue": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-ferris-wheel\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <circle cx=\"12\" cy=\"12\" r=\"2\"/> <path d=\"M12 2v4\"/> <path d=\"m6.8 15-3.5 2\"/> <path d=\"m20.7 7-3.5 2\"/> <path d=\"M6.8 9 3.3 7\"/> <path d=\"m20.7 17-3.5-2\"/> <path d=\"m9 22 3-8 3 8\"/> <path d=\"M8 22h8\"/> <path d=\"M18 18.7a9 9 0 1 0-12 0\"/> </svg>", "fav": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-heart\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\"/> </svg>", "quest": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-clipboard-list\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <rect width=\"8\" height=\"4\" x=\"8\" y=\"2\" rx=\"1\" ry=\"1\"/> <path d=\"M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2\"/> <path d=\"M12 11h4\"/> <path d=\"M12 16h4\"/> <path d=\"M8 11h.01\"/> <path d=\"M8 16h.01\"/> </svg>", "avis": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-star\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\"/> </svg>", "out": "<svg aria-hidden=\"true\" focusable=\"false\" class=\"lucide lucide-log-out\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"m16 17 5-5-5-5\"/> <path d=\"M21 12H9\"/> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/> </svg>"};
+  function cmpBureau() { return !!(window.matchMedia && window.matchMedia("(min-width:861px)").matches); }
+  function cmpAppliquer() {
+    var w = document.querySelector("#compte-contenu .cmp"); if (!w) return;
+    var k = CMP.cur || (cmpBureau() ? "info" : null);
+    w.className = "cmp" + (CMP.cur ? " ouvert" : "");
+    var i, l = w.querySelectorAll(".cmp-sec");
+    for (i = 0; i < l.length; i++) l[i].className = "cmp-sec" + (l[i].getAttribute("data-k") === k ? " on" : "");
+    l = w.querySelectorAll("button.cmp-bt[data-k]");
+    for (i = 0; i < l.length; i++) { if (l[i].getAttribute("data-k") === k && cmpBureau()) l[i].setAttribute("aria-current", "page"); else l[i].removeAttribute("aria-current"); }
+    if (!CMP.mq && window.matchMedia) {
+      CMP.mq = window.matchMedia("(min-width:861px)");
+      var f = function () { cmpAppliquer(); };
+      if (CMP.mq.addEventListener) CMP.mq.addEventListener("change", f); else if (CMP.mq.addListener) CMP.mq.addListener(f);
+    }
+  }
+  window.cmpAller = function (k) {
+    CMP.cur = k; cmpAppliquer();
+    if (!cmpBureau()) { try { window.scrollTo(0, 0); } catch (e) {} }
+    var t = document.getElementById("cmp-t-" + k); if (t) { try { t.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  window.cmpRetour = function () {
+    var k = CMP.cur; CMP.cur = null; cmpAppliquer();
+    try { window.scrollTo(0, 0); } catch (e) {}
+    var b = k && document.querySelector('#compte-contenu button.cmp-bt[data-k="' + k + '"]'); if (b) { try { b.focus({ preventScroll: true }); } catch (e) {} }
+  };
+  var CMP_TIT = {"✏️": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <circle cx=\"12\" cy=\"8\" r=\"5\" /> <path d=\"M20 21a8 8 0 0 0-16 0\" /> </svg>", "📧": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\" /> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" /></svg>", "🔒": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" /></svg>", "📦": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /> <path d=\"M12 22V12\" /> <polyline points=\"3.29 7 12 12 20.71 7\" /> <path d=\"m7.5 4.27 9 5.15\" /> </svg>", "🎁": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M12 7v14\" /> <path d=\"M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8\" /> <path d=\"M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5\" /> <rect x=\"3\" y=\"7\" width=\"18\" height=\"4\" rx=\"1\" /> </svg>", "⚙️": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" /> </svg>", "💌": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z\" /> </svg>", "🎡": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <circle cx=\"12\" cy=\"12\" r=\"2\" /> <path d=\"M12 2v4\" /> <path d=\"m6.8 15-3.5 2\" /> <path d=\"m20.7 7-3.5 2\" /> <path d=\"M6.8 9 3.3 7\" /> <path d=\"m20.7 17-3.5-2\" /> <path d=\"m9 22 3-8 3 8\" /> <path d=\"M8 22h8\" /> <path d=\"M18 18.7a9 9 0 1 0-12 0\" /> </svg>", "🤝": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"m11 17 2 2a1 1 0 1 0 3-3\" /> <path d=\"m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4\" /> <path d=\"m21 3 1 11h-2\" /> <path d=\"M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3\" /> <path d=\"M3 4h8\" /> </svg>", "⭐": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"m15.477 12.89 1.515 8.526a.5.5 0 0 1-.81.47l-3.58-2.687a1 1 0 0 0-1.197 0l-3.586 2.686a.5.5 0 0 1-.81-.469l1.514-8.526\" /> <circle cx=\"12\" cy=\"8\" r=\"6\" /> </svg>", "❤️": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"> <path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" /> </svg>", "ok": "<svg class=\"cmp-i\" aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M20 6 9 17l-5-5\" /></svg>"};
+  function cmpPro(x) {
+    x = x.replace(/<div class="compte-titre">(✏️|📧|🔒|📦|🎁|⚙️|💌|🎡|🤝|⭐|❤️|📋) /g, function (m, e) { return '<div class="compte-titre">' + (CMP_TIT[e] || ""); });
+    x = x.replace(/<div class="fid-palier-nom">✅ /g, '<div class="fid-palier-nom">' + CMP_TIT.ok + '<span class="sr-only">Palier atteint : </span>');
+    x = x.replace(/<div class="fid-palier-nom">🔒 /g, '<div class="fid-palier-nom">' + CMP_TIT["🔒"] + '<span class="sr-only">Palier verrouillé : </span>');
+    return x.replace(/(?:✏️|📧|🔒|📦|🎁|⚙️|💌|🎡|🤝|⭐|❤️|🚚|📍|💳|⚠️|✅|📋|👤|🎂|🔑)\uFE0F? ?/g, "");
+  }
+  function menuCompte(h, p) {
+    var parts = cmpPro(h).split(/<!--S:(\w+)-->/), S = {}, i;
+    for (i = 1; i < parts.length; i += 2) S[parts[i]] = parts[i + 1] || "";
+    if (CMP.u !== p.mail) { CMP.u = p.mail; CMP.cur = null; }
+    var G = [
+      { t: "Mon compte", l: [["info", "Informations", "info"], ["prefs", "Préférences", "pref"]] },
+      { t: "Mes commandes", l: [["cmd", "Commandes", "cmd"], ["msg", "Messages", "msg"], ["cartes", "Cartes cadeaux", "carte"]] },
+      { t: "Mes avantages", l: [["pts", "Points", "pts"], ["par", "Parrainage", "par"], ["roue", "La roue des cadeaux", "roue"]] },
+      { t: "Mon expérience", l: [["fav", "Favoris", "fav"], ["quest", "Questionnaires", "quest"], ["avis", "Donnez votre avis", "avis"]] }
+    ];
+    var nav = '<nav class="cmp-nav" aria-label="Mon compte"><p class="cmp-hello">Bonjour, ' + H(p.prenom) + " !</p>", pan = "";
+    G.forEach(function (g, gi) {
+      var li = "";
+      g.l.forEach(function (x) {
+        var k = x[0], ic = CMP_ICO[x[2]];
+        if (k === "avis") { li += '<li><a class="cmp-bt" href="' + CMP_AVIS + '" target="_blank" rel="noopener">' + ic + "<span>" + x[1] + '</span><span class="sr-only"> (s\'ouvre dans un nouvel onglet)</span><span class="cmp-ch" aria-hidden="true">›</span></a></li>'; return; }
+        if (!S[k]) return;
+        li += '<li><button type="button" class="cmp-bt" data-k="' + k + '" onclick="cmpAller(\'' + k + '\')">' + ic + "<span>" + x[1] + '</span><span class="cmp-ch" aria-hidden="true">›</span></button></li>';
+        pan += '<section class="cmp-sec" id="cmp-s-' + k + '" data-k="' + k + '" aria-labelledby="cmp-t-' + k + '"><button type="button" class="cmp-retour btn-s" onclick="cmpRetour()">← Retour</button><h2 class="cmp-ph" id="cmp-t-' + k + '" tabindex="-1">' + x[1] + "</h2>" + S[k] + "</section>";
+      });
+      nav += '<p class="cmp-g" id="cmp-g' + gi + '">' + g.t + '</p><ul class="cmp-ul" aria-labelledby="cmp-g' + gi + '">' + li + "</ul>";
+    });
+    nav += '<ul class="cmp-ul cmp-bas"><li><button type="button" class="cmp-bt" onclick="deconnecterClient()">' + CMP_ICO.out + "<span>Se déconnecter</span></button></li></ul></nav>";
+    return '<div class="cmp">' + nav + '<div class="cmp-main">' + pan + "</div></div>";
+  }
   function dessinerCompte(p) {
     var e = $("compte-contenu"); if (!e) return;
     var a = getAdr();
     var champ = function (id, lib, val, auto, type, extra) { return '<div class="form-field"' + (extra || "") + '><label for="' + id + '">' + lib + '</label><input id="' + id + '" type="' + (type || "text") + '" value="' + H(val) + '"' + (auto ? ' autocomplete="' + auto + '"' : "") + "/></div>"; };
-    e.innerHTML = '<div class="compte-card"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px"><div class="compte-titre" style="margin:0">👤 Bonjour, ' + H(p.prenom) + ' !</div>' +
-      '<button class="btn-s" style="font-size:12px;padding:6px 16px" onclick="deconnecterClient()">Se déconnecter</button></div>' +
-      '<div style="font-size:14px;color:var(--brun);line-height:1.8">' + H(p.mail) + (p.naissance ? "<br>🎂 " + H(fmtDate(p.naissance)) : "") + "</div></div>" +
+    var h = "<!--S:info-->" + '<div class="compte-card"><div style="font-size:14px;color:var(--brun);line-height:1.9"><strong>Adresse e-mail :</strong> ' + H(p.mail) + (p.naissance ? "<br><strong>Date de naissance :</strong> " + H(fmtDate(p.naissance)) : "") + "</div></div>" +
       '<div class="compte-card"><div class="compte-titre">✏️ Mes coordonnées</div>' +
       '<div style="display:flex;gap:10px">' + champ("m-prenom", "Prénom", p.prenom || "", "given-name", "text", ' style="flex:1"') + champ("m-nom", "Nom", p.nom || "", "family-name", "text", ' style="flex:1"') + "</div>" +
       champ("m-tel", "Téléphone", p.tel || "", "tel", "tel") +
@@ -3155,8 +3244,8 @@ window.exhcPreselect = function(e){
       '<div class="form-field"><label for="pw-ancien">Mot de passe actuel</label>' + champMdp2("pw-ancien", "Votre mot de passe actuel", "current-password") + "</div>" +
       '<div class="form-field"><label for="pw-nouveau">Nouveau mot de passe (8 caractères minimum)</label>' + champMdp2("pw-nouveau", "Votre nouveau mot de passe", "new-password", "changerMdp()") + "</div>" +
       '<button class="btn-s" onclick="changerMdp()" style="font-size:12px;padding:7px 18px">Changer mon mot de passe</button><p id="pw-msg" role="status" aria-live="polite" style="font-size:13px;margin:8px 0 0;display:none"></p></div>' +
-      carteFavoris() + carteQuestionnaires(p) + carteRoue() + carteFidelite(p) + carteParrainage() + carteCommandes(p) + carteMessages() + carteCartes() + carteReglages(p);
-    majCoeurs(); window.chargerMessages();
+      "<!--S:fav-->" + carteFavoris() + "<!--S:quest-->" + carteQuestionnaires(p) + "<!--S:roue-->" + carteRoue() + "<!--S:pts-->" + carteFidelite(p) + "<!--S:par-->" + carteParrainage() + "<!--S:cmd-->" + carteCommandes(p) + "<!--S:msg-->" + carteMessages() + "<!--S:cartes-->" + carteCartes() + "<!--S:prefs-->" + carteReglages(p);
+    e.innerHTML = menuCompte(h, p); cmpAppliquer(); majCoeurs(); window.chargerMessages();
   }
   window.apiContact = function (b) { return api("/contact", b); };
   window.apiRelais = function (path, b) { return api(path, b); };
