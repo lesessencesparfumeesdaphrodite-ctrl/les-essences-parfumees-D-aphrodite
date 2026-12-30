@@ -3287,6 +3287,7 @@ window.exhcPreselect = function(e){
     return y + "-" + ("0" + mo).slice(-2) + "-" + ("0" + j).slice(-2);
   };
   function dateAffichee(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(v || "")); return m ? m[3] + "/" + m[2] + "/" + m[1] : String(v || ""); }
+  function parrainFevrier() { var d = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); return d >= "2027-02-01" && d <= "2027-02-28"; }
   function jeuEnCours() { var d = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Paris" }); return d >= "2026-12-08" && d <= "2026-12-31"; }
   var CP_IN = "width:100%;min-width:0;border:2px solid rgba(201,169,110,.3);border-radius:30px;padding:10px 12px;font-size:14px;font-family:'Lato',sans-serif;color:var(--brun);outline:none;box-sizing:border-box";
   function ligneParrainage(n) {
@@ -3307,9 +3308,13 @@ window.exhcPreselect = function(e){
     return '<div class="compte-card"><div class="compte-titre">🤝 Parrainage</div>' +
       '<p style="font-size:13px;color:var(--brun);line-height:1.6;margin:0 0 6px"><strong>Ce que ça vous rapporte</strong></p>' +
       '<ul style="font-size:13px;color:var(--gris);line-height:1.7;margin:0 0 14px;padding-left:18px">' +
-      '<li>Vous gagnez 1 point de fidélité pour chaque personne qui s\'inscrit grâce à votre invitation.</li>' +
-      '<li>La personne invitée reçoit 5 points de fidélité, sans rien acheter.</li>' +
-      (jeuEnCours() ? '<li>Pendant le jeu de la roue des cadeaux, vous gagnez une chance supplémentaire pour le tirage au sort du 4 janvier 2027 quand la personne invitée s\'inscrit.</li>' : '') +
+      (parrainFevrier()
+        ? '<li>Du 1er février au 28 février 2027, pour chaque commande validée en février par la personne que vous parrainez, vous recevez un bon d\'achat de 5\u00a0€ valable jusqu\'au 30 juin 2027.</li>' +
+          '<li>La personne parrainée reçoit elle aussi un bon de 5\u00a0€ valable jusqu\'au 30 juin 2027.</li>' +
+          '<li>Chaque bon de 5\u00a0€ est valable pour une commande, sans cumul.</li>'
+        : '<li>Vous gagnez 1 point de fidélité pour chaque personne qui s\'inscrit grâce à votre invitation.</li>' +
+          '<li>La personne invitée reçoit 5 points de fidélité, sans rien acheter.</li>' +
+          (jeuEnCours() ? '<li>Pendant le jeu de la roue des cadeaux, vous gagnez une chance supplémentaire pour le tirage au sort du 4 janvier 2027 quand la personne invitée s\'inscrit.</li>' : '')) +
       '</ul>' +
       '<form id="cp-form" novalidate onsubmit="return window.envoyerInvitationsCompte(event)">' +
       '<div id="cp-lignes">' + ligneParrainage(1) + '</div>' +
