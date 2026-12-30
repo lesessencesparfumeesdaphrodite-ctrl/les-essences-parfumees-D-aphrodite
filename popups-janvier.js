@@ -1,11 +1,12 @@
 /* Les Essences Parfumées d'Aphrodite : fenêtres de janvier 2027
    1) « Bonne année » : du 1er janvier 00h00 au 31 janvier 23h59 (heure de Paris)
    2) « Tirage au sort » : du 4 janvier 8h00 au 19 janvier 23h59, tant que resultats.json contient les gagnantes
-   Ordre : bonne année, puis tirage, puis les autres fenêtres du site (annonces).
+   3) « Parrainage » : du 1er février 7h00 au 28 février 23h59 (bons de 5 € valables jusqu'au 30 juin 2027)
+   Ordre : bonne année, puis tirage, puis parrainage, puis les autres fenêtres du site (annonces).
    Chaque fenêtre ne s'ouvre qu'une fois par visite. */
 (function () {
   "use strict";
-  var BA0 = "2027-01-01", BA1 = "2027-01-31", T0 = "2027-01-04", T1 = "2027-01-19", T0H = 8;
+  var BA0 = "2027-01-01", BA1 = "2027-01-31", T0 = "2027-01-04", T1 = "2027-01-19", T0H = 8, P0 = "2027-02-01", P0H = 7, P1 = "2027-02-28";
 
   function paris() {
     var d = window.__PJ_NOW ? new Date(window.__PJ_NOW) : new Date();
@@ -16,7 +17,8 @@
   var now = paris();
   var baOn = now.date >= BA0 && now.date <= BA1;
   var tirOn = (now.date > T0 && now.date <= T1) || (now.date === T0 && now.h >= T0H);
-  if (!baOn && !tirOn) return;
+  var paOn = (now.date > P0 || (now.date === P0 && now.h >= P0H)) && now.date <= P1;
+  if (!baOn && !tirOn && !paOn) return;
 
   function vu(k) { try { return sessionStorage.getItem(k) === "1"; } catch (e) { return false; } }
   function marque(k) { try { sessionStorage.setItem(k, "1"); } catch (e) {} }
@@ -68,6 +70,14 @@
     ".pj-lim{background:#fdecee;border:2px solid #9b1c2e;border-radius:12px;color:#6b0f1e;padding:10px 12px;margin:6px 0 0;font-weight:700}" +
     ".pj-minison{position:absolute;top:10px;left:10px;min-height:44px;border:2px solid #c9a24b;background:#fff;color:#7a1f3d;border-radius:22px;font-weight:700;font-size:14px;padding:6px 12px;cursor:pointer;font-family:inherit}" +
     ".pj-patiente{font-style:italic;color:#5a3a46}" +
+    ".pj-cadre-pa{border-radius:14px;overflow:hidden;background:#fff8f0}" +
+    ".pj-cadre-pa img{display:block;width:100%;height:auto}" +
+    ".pj-plus{text-align:left;background:#fff;border:2px solid rgba(201,162,75,.6);border-radius:12px;padding:12px 14px;margin:12px 0 0;font-size:15px;line-height:1.55;color:#2b1220}" +
+    ".pj-plus[hidden]{display:none}" +
+    ".pj-plus p{margin:0 0 8px;font-size:15px}" +
+    ".pj-plus ul{margin:0;padding-left:20px}" +
+    ".pj-plus li{margin:0 0 6px}" +
+    ".pj-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}" +
     ".pj-tel{display:inline-block;margin-top:6px;font-size:20px;color:#7a1f3d;font-weight:700}";
   document.head.appendChild(css);
 
@@ -340,6 +350,47 @@
       d.gagnantes.every(function (g) { return g && g.nom && g.titre && d.participantes.some(function (p) { return p.nom === g.nom; }); });
   }
 
+  /* ================= FENÊTRE 3 : PARRAINAGE ================= */
+  function allerParrainage() {
+    try { sessionStorage.setItem("pj_par", "1"); } catch (e) {}
+    try { if (typeof showPage === "function") showPage("compte"); } catch (e) {}
+    var essais = 0, iv = setInterval(function () {
+      essais++;
+      var sec = document.getElementById("cmp-s-par");
+      if (sec && typeof cmpAller === "function") {
+        clearInterval(iv);
+        try { sessionStorage.removeItem("pj_par"); } catch (e) {}
+        try { cmpAller("par"); } catch (e) {}
+      } else if (essais > 1800) { clearInterval(iv); }
+    }, 500);
+  }
+  function popParrainage(apres) {
+    marque("pj_pa");
+    var f = fenetre(
+      '<h2 id="pj-t-pa" class="pj-sr">Parrainage : 5 € pour vous, 5 € pour votre ami(e)</h2>' +
+      '<div class="pj-cadre-pa"><img src="parrainage-fevrier-2027.jpg" width="1080" height="1080" alt="Parlez à vos ami(e)s : 5 € pour vous, 5 € pour votre ami(e). Du 1er au 28 février 2027. Pour toute commande validée en février par votre ami(e), vous recevez un bon de 5 € valable par commande."></div>' +
+      '<button class="pj-bt pj-sec" type="button" id="pj-plus-bt" aria-expanded="false" aria-controls="pj-plus">En savoir plus</button>' +
+      '<div class="pj-plus" id="pj-plus" hidden>' +
+      "<p><b>Comment ça marche ?</b></p><ul>" +
+      "<li>Du 1er février au 28 février 2027, vous parrainez un(e) ami(e) depuis votre compte.</li>" +
+      "<li>Pour chaque commande validée en février par la personne que vous avez parrainée, vous recevez un bon d'achat de 5&nbsp;€ valable jusqu'au 30 juin 2027.</li>" +
+      "<li>La personne parrainée reçoit elle aussi un bon de 5&nbsp;€ valable jusqu'au 30 juin 2027.</li>" +
+      "<li>Chaque bon de 5&nbsp;€ est valable pour une commande, sans cumul.</li>" +
+      "<li>Pour parrainer, il faut un compte. Connectez-vous ou créez-le gratuitement.</li>" +
+      "</ul></div>" +
+      '<button class="pj-bt" type="button" id="pj-parrainer">Parrainer</button>',
+      { titreId: "pj-t-pa", fondFerme: true, apres: apres });
+    var bp = f.racine.querySelector("#pj-plus-bt"), pl = f.racine.querySelector("#pj-plus");
+    bp.addEventListener("click", function () {
+      var ouvert = pl.hidden; pl.hidden = !ouvert;
+      bp.setAttribute("aria-expanded", ouvert ? "true" : "false");
+      bp.textContent = ouvert ? "Masquer les détails" : "En savoir plus";
+      if (ouvert) { try { pl.scrollIntoView({ block: "nearest", behavior: reduit ? "auto" : "smooth" }); } catch (e) {} }
+    });
+    f.racine.querySelector("#pj-parrainer").addEventListener("click", function () { f.fin(); allerParrainage(); });
+    f.racine.querySelector("#pj-parrainer").focus();
+  }
+
   /* ---------- déroulement ---------- */
   var file = [], lance = false;
   function suivant() {
@@ -352,12 +403,17 @@
     if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", suivant); } else { suivant(); }
   }
   if (baOn && !vu("pj_ba")) file.push(popBonneAnnee);
+  var paPose = false;
+  function lancer() {
+    if (!paPose) { paPose = true; if (paOn && !vu("pj_pa")) file.push(popParrainage); }
+    demarre();
+  }
   if (tirOn && !vu("pj_tir")) {
-    var delai = setTimeout(demarre, 4000);
+    var delai = setTimeout(lancer, 4000);
     fetch("resultats.json", { cache: "no-store" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (d) {
       if (valide(d)) { R = d; file.push(popTirage); }
-    }).catch(function () {}).then(function () { clearTimeout(delai); demarre(); });
+    }).catch(function () {}).then(function () { clearTimeout(delai); lancer(); });
   } else {
-    demarre();
+    lancer();
   }
 })();
