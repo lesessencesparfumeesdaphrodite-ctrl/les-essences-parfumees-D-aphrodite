@@ -376,6 +376,7 @@
       "<li>Pour chaque commande validée en février par la personne que vous avez parrainée, vous recevez un bon d'achat de 5&nbsp;€ valable jusqu'au 30 juin 2027.</li>" +
       "<li>La personne parrainée reçoit elle aussi un bon de 5&nbsp;€ valable jusqu'au 30 juin 2027.</li>" +
       "<li>Chaque bon de 5&nbsp;€ est valable pour une commande, sans cumul.</li>" +
+      "<li>Ce bon n'est pas cumulable avec une autre offre ni avec un bon de fidélité.</li>" +
       "<li>Pour parrainer, il faut un compte. Connectez-vous ou créez-le gratuitement.</li>" +
       "</ul></div>" +
       '<button class="pj-bt" type="button" id="pj-parrainer">Parrainer</button>',
